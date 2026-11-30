@@ -4,6 +4,65 @@
 A monorepo of Pi CLI extensions published to npm under the `@agnishc` scope.
 All packages share lockstep versioning and a single install/publish pipeline.
 
+**Local-first**: during development Pi runs these extensions straight from `packages/*` — the working tree is the source of truth. Publishing to npm exists only to hand a version to someone else.
+
+---
+
+## Local-first installation
+
+### Why it works
+
+Pi parses every `packages[]` entry in `settings.json`. Anything that is not `npm:` / `git:` / `github:` / `http:` / `https:` / `ssh:` is treated as a local path, and Pi loads the extension from that path **in place** — no copy, no build, no staging directory (`dist/core/package-manager.js`: `parseSource` → `type: "local"`; `getInstalledPath` → `existsSync(resolvePathFromBase(path))`; `install` for a local source only verifies the path exists).
+
+That means a settings entry pointing at `packages/edb-todo` is permanently live: edit the source, `/reload` inside Pi, see the change.
+
+### What is installed
+
+| Kind | Installed? | Why |
+|---|---|---|
+| Extension packages (a `pi.extensions` block) | yes, as local paths | Loadable |
+| `packages/edb-protocol` | **never** | No `pi` block — it is the shared library (`./text`, `./log`, `./todo-v1`) |
+| `edb-claude-proxy`, `edb-gemini-proxy` | **never** | Deprecated and unmaintained |
+| `npm:pi-extmgr`, `npm:pi-btw`, other non-EDB packages | untouched | Not part of this repo |
+
+A local entry whose directory disappears is dropped on the next `local:apply` — Pi would otherwise fail to resolve it.
+
+### Commands
+
+```bash
+npm run local:status   # dry run: show every rewrite, drop, and uninstalled package
+npm run local:apply    # back up settings.json, then rewrite all EDB entries to the working tree
+npm run local:check    # resolve every declared entry and listed extension file
+npm run local:revert   # restore the backup taken before the last apply
+```
+
+### Daily loop
+
+```bash
+# 1. edit packages/edb-todo/src/*.ts
+npm run release:local -- edb-todo   # typecheck + biome + that package's tests, then ensure it is registered
+# 2. inside Pi
+/reload
+```
+
+`release:local` is validation plus registration — there is no artifact to build, because Pi reads the source directly.
+
+```bash
+npm run release:local -- edb-todo     # one package
+npm run release:local:all             # every loadable package
+npm run release:local -- edb-todo --no-tests   # skip the suite, keep typecheck + biome
+```
+
+Registration uses `local-dev.mjs --apply --add-missing`, so a package that exists in `packages/` but is missing from settings is appended automatically. The command is idempotent and writes nothing when there is no change.
+
+### Caveats
+
+- Settings live at `$PI_CODING_AGENT_DIR/settings.json` (default `~/.pi/agent/settings.json`); the backup is `settings.local-dev.backup.json` beside it.
+- **Pi reads `packages[]` at startup.** Adding or removing a package needs a restart. Pure code edits only need `/reload`.
+- Do not run `local:apply` while Pi is running and then make Pi persist settings — the running process still holds the old list in memory and can overwrite the file. Quit, apply, restart.
+- A working-tree path is machine-specific. These local entries are *your* development setup; never commit them, and never expect them on another machine.
+- `scripts/release-usage-stats-local.mjs` is the superseded copy-into-`~/.pi/agent/local-packages` workflow. Nothing references that copy any more.
+
 ---
 
 ## Repo layout
@@ -12,6 +71,8 @@ All packages share lockstep versioning and a single install/publish pipeline.
 pi-extention-monorepo/
 ├── packages/             ← one subdirectory per extension package
 ├── scripts/
+│   ├── local-dev.mjs     ← point settings.json at the working tree (apply/check/revert)
+│   ├── release-local.mjs ← validate a package and register it locally
 │   ├── release.mjs       ← handles bump + changelog + publish + tag + push
 │   └── sync-versions.js  ← enforces lockstep versions across all packages
 ├── test/
@@ -71,7 +132,8 @@ Every package under `packages/edb-<name>/` must have:
 ```
 
 Key rules:
-- **`peerDependencies`** — NOT `dependencies`. Pi installs them when the user runs `pi install`. Use `"*"` for all pi packages.
+- **`peerDependencies`** — NOT `dependencies`, for anything in the `@earendil-works/*` scope. Pi installs them when the user runs `pi install`. Use `"*"` for all pi packages.
+- **`dependencies`** — only for internal workspace libraries the package imports at runtime, e.g. `"@agnishc/edb-protocol": "^<lockstep version>"`. Keep the version in lockstep with the rest of the repo.
 - **`publishConfig: { "access": "public" }`** — required for scoped packages.
 - **`"type": "module"`** — all source is ESM.
 - **`"pi"` manifest** — tells pi what to load. Can include `"extensions"`, `"skills"`, `"prompts"`, `"themes"` arrays.
@@ -197,6 +259,8 @@ Only add entries to packages that actually changed.
 
 ## Versioning & publishing
 
+Publishing is only for shipping a version to someone else. Day-to-day development runs from the working tree via [local-first installation](#local-first-installation) and never touches npm.
+
 All packages use **lockstep versioning** — every package shares the same version number, always. The `scripts/sync-versions.js` script enforces this.
 
 ### Releasing
@@ -257,6 +321,8 @@ Use this if you need to bump versions first and publish later.
 
 ## How users install & update
 
+These commands are for *consumers* of the published packages. Never use them to test your own changes — follow [local-first installation](#local-first-installation) instead, otherwise you will be running a stale npm build against your working tree.
+
 ```bash
 # Install a package globally (recommended)
 pi install npm:@agnishc/edb-todo
@@ -289,7 +355,11 @@ pi list
 4. Add implementation files under `src/` (bare imports, no `.js` extension)
 5. Add `README.md`, `LICENSE` (copy from root), `CHANGELOG.md` (with `## [Unreleased]`)
 6. Run `npm install` at repo root to wire workspace symlinks
-7. Run `npm run check` — must pass before committing
+7. Run `npm run local:check` — every declared extension file must resolve
+8. Run `npm run release:local -- edb-<name>` — validates and registers it with Pi (restart Pi, then `/reload`)
+9. Run `npm run check` — must pass before committing
+
+A package with no `pi` block is a library and is never installed; that is only correct for shared code such as `edb-protocol`.
 
 ---
 
@@ -304,9 +374,9 @@ pi.getSessionName()
 ```
 
 Source types are in `@earendil-works/pi-coding-agent`.
-Full docs: `/opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`
+Full docs: `/home/agnishcc/.nvm/versions/node/v24.18.0/lib/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`
 
 ---
 
 ## Repo root
-`/Users/agnishcc/Developer/pi-extention-monorepo`
+`/home/agnishcc/Developer/pi-harness/pi-extention-monorepo`

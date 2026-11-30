@@ -31,6 +31,30 @@ npm test             # run all tests
 npm run coverage     # run tests with coverage
 ```
 
+### Run the extensions from the working tree
+
+Pi loads a `packages[]` entry that is a filesystem path in place, so pointing settings at `packages/edb-*` makes every extension live: edit, then `/reload` inside Pi.
+
+```bash
+npm run local:status   # dry run
+npm run local:apply    # back up settings.json, then rewrite the EDB entries
+npm run local:check    # verify every entry resolves
+npm run local:revert   # restore the backup
+```
+
+### Local release
+
+Pi loads local entries in place, so this is validation plus a registration check — no build artifact.
+
+```bash
+npm run release:local -- edb-todo   # typecheck + biome + that package's tests
+npm run release:local:all           # every loadable package
+```
+
+Then `/reload` inside Pi. Restart Pi after adding a package (settings are read at startup).
+
+`scripts/release-usage-stats-local.mjs` comes from the older copy-into-`~/.pi/agent/local-packages` workflow and is superseded by in-place loading; nothing references that copy any more.
+
 Pre-commit hooks (husky) run `npm run check` before every commit.
 Pre-push hooks run the full test suite with coverage.
 
