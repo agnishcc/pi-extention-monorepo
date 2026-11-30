@@ -9,9 +9,8 @@ describe("ANSI constants", () => {
 		expect(constants.ANSI_RESET).toBe("\x1b[0m");
 	});
 
-	it("exports emoji arrays", () => {
+	it("exports the user emoji palette", () => {
 		expect(constants.USER_MESSAGE_EMOJIS.length).toBeGreaterThan(0);
-		expect(constants.ASSISTANT_MESSAGE_EMOJIS.length).toBeGreaterThan(0);
 	});
 
 	it("exports OSC133 markers", () => {

@@ -9,16 +9,9 @@ const theme: CompactTheme = {
 };
 
 describe("BranchToolBlock", () => {
-	it("adds spacer and rule lines around the branch block", () => {
+	it("renders only the call and status rows, with no framing rules", () => {
 		const block = new BranchToolBlock("full", ["top", "bottom"], theme, (text) => text);
-		expect(block.render(20)).toEqual([
-			" ".repeat(19),
-			"─".repeat(19),
-			"● top              ",
-			"└─ bottom          ",
-			"─".repeat(19),
-			" ".repeat(19),
-		]);
+		expect(block.render(20)).toEqual(["● top              ", "└─ bottom          "]);
 	});
 
 	it("never renders wider than the available width", () => {

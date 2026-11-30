@@ -5,6 +5,7 @@ import {
 	UserMessageComponent,
 } from "@earendil-works/pi-coding-agent";
 import { Markdown } from "@earendil-works/pi-tui";
+import { clearAllPendingRepaints } from "./animation.js";
 import {
 	ASSISTANT_MESSAGE_PATCH_SYMBOL,
 	TOOL_EXECUTION_PATCH_SYMBOL,
@@ -13,7 +14,7 @@ import {
 } from "./constants.js";
 import { DottedParagraph, frameUserMessage, randomUserMessageMarker, ThinkingParagraph } from "./message-frame.js";
 import { renderCall, renderResult } from "./tool-renderer.js";
-import type { BuiltinTool, BuiltinToolName, CompactTheme } from "./types.js";
+import type { CompactTheme } from "./types.js";
 
 // ── Shared state ─────────────────────────────────────────────────
 
@@ -27,46 +28,209 @@ function fallbackTheme(): CompactTheme {
 	};
 }
 
-// ── Generic tool renderer patch ──────────────────────────────────
+// ── Tool renderer patch ──────────────────────────────────────────
+//
+// Rendering is taken over at the component level only. No built-in tool is
+// re-registered: `ToolExecutionComponent.updateDisplay()` resolves its renderers
+// through these four prototype methods on every args/result/expand change, so
+// patching them captures every tool — built-in and extension alike — without
+// owning any tool name in the registry.
+//
+// Ownership rules:
+//   * Tools that declare `renderShell: "self"` draw their own framing; we step
+//     aside so other extensions keep their cards.
+//   * The patch chains to whatever was installed before it (`downstream`) and
+//     only restores a method it still owns, so unloading cannot clobber another
+//     extension's patch.
 
-export function installGenericToolRendererPatch(pi: ExtensionAPI): void {
-	const proto = ToolExecutionComponent?.prototype as any;
-	if (!proto || proto[TOOL_EXECUTION_PATCH_SYMBOL]) return;
-	const originalGetCallRenderer = proto.getCallRenderer;
-	const originalGetResultRenderer = proto.getResultRenderer;
-	const originalGetRenderShell = proto.getRenderShell;
-	if (
-		typeof originalGetCallRenderer !== "function" ||
-		typeof originalGetResultRenderer !== "function" ||
-		typeof originalGetRenderShell !== "function"
-	) {
-		return;
+type ToolRenderMethods = {
+	hasRendererDefinition: (...args: any[]) => any;
+	getRenderShell: (...args: any[]) => any;
+	getCallRenderer: (...args: any[]) => any;
+	getResultRenderer: (...args: any[]) => any;
+};
+
+type ToolRendererPatch = {
+	version: 1;
+	prototype: any;
+	active: boolean;
+	downstream: ToolRenderMethods;
+	installed: ToolRenderMethods;
+};
+
+const PATCH_METHODS = ["hasRendererDefinition", "getRenderShell", "getCallRenderer", "getResultRenderer"] as const;
+
+function prototypeMethods(prototype: any): ToolRenderMethods | undefined {
+	if (!prototype) return undefined;
+	for (const method of PATCH_METHODS) {
+		if (typeof prototype[method] !== "function") return undefined;
 	}
+	return {
+		hasRendererDefinition: prototype.hasRendererDefinition,
+		getRenderShell: prototype.getRenderShell,
+		getCallRenderer: prototype.getCallRenderer,
+		getResultRenderer: prototype.getResultRenderer,
+	};
+}
 
-	proto.getCallRenderer = function compactFallbackCallRenderer(this: any) {
-		const toolName = typeof this?.toolName === "string" ? this.toolName : "tool";
-		return (args: any, theme: CompactTheme, context: any) => renderCall(toolName, args, theme, context);
+/** Pin the patch slot on globalThis so `/reload` finds the previous install. */
+type PatchSlots = { [TOOL_EXECUTION_PATCH_SYMBOL]?: ToolRendererPatch };
+
+function patchSlot(): PatchSlots {
+	return globalThis as unknown as PatchSlots;
+}
+
+function previousPatch(): ToolRendererPatch | undefined {
+	const candidate = patchSlot()[TOOL_EXECUTION_PATCH_SYMBOL];
+	if (!candidate || candidate.version !== 1) return undefined;
+	return candidate;
+}
+
+/**
+ * If the recorded patch is still mounted, hand back its downstream methods so
+ * the new install layers on top of the true originals instead of itself.
+ */
+function downstreamFor(
+	prototype: any,
+	current: ToolRenderMethods,
+	previous: ToolRendererPatch | undefined,
+): ToolRenderMethods {
+	if (!previous || !previous.active || previous.prototype !== prototype) return current;
+	const chained: any = {};
+	for (const method of PATCH_METHODS) {
+		chained[method] = current[method] === previous.installed[method] ? previous.downstream[method] : current[method];
+	}
+	return chained as ToolRenderMethods;
+}
+
+/** Restore only the methods this patch still owns. */
+function restorePatch(patch: ToolRendererPatch): void {
+	if (!patch.active) return;
+	patch.active = false;
+	for (const method of PATCH_METHODS) {
+		if (patch.prototype[method] === patch.installed[method]) {
+			patch.prototype[method] = patch.downstream[method];
+		}
+	}
+}
+
+/**
+ * A tool that asks for its own render shell brings its own framing. Leave it
+ * alone — that is how an extension declares "do not restyle me".
+ *
+ * Pi's built-in `edit` also declares `renderShell: "self"` because it ships a
+ * native diff UI, so only a non-builtin may opt out.
+ */
+function declaresOwnShell(component: any): boolean {
+	const declared = component?.toolDefinition?.renderShell ?? component?.builtInToolDefinition?.renderShell;
+	if (declared !== "self") return false;
+	// Unknown registry: prefer styling, because a wrong guess strands a built-in
+	// on Pi's native renderer.
+	if (builtinToolNames === null) return false;
+	return !builtinToolNames.has(toolNameOf(component));
+}
+
+function shouldStyle(component: any, patch: ToolRendererPatch): boolean {
+	if (!patch.active) return false;
+	return !declaresOwnShell(component);
+}
+
+function toolNameOf(component: any): string {
+	const name = component?.toolName ?? component?.toolDefinition?.name ?? component?.builtInToolDefinition?.name;
+	return typeof name === "string" && name.length > 0 ? name : "tool";
+}
+
+/**
+ * Names Pi itself ships, resolved from the tool registry rather than hardcoded.
+ *
+ * `null` means "not known yet".
+ *
+ * This cannot read `component.builtInToolDefinition`: that field exists in SDK
+ * 0.83 but was removed in 1.3, where `ToolExecutionComponent` keeps a single
+ * `toolDefinition` handed in by the session registry. Reading it silently
+ * returned `undefined` on 1.3 and left `edit` on the native renderer.
+ */
+let builtinToolNames: Set<string> | null = null;
+
+function refreshBuiltinToolNames(pi: ExtensionAPI): void {
+	try {
+		const tools = typeof pi.getAllTools === "function" ? pi.getAllTools() : [];
+		if (!Array.isArray(tools) || tools.length === 0) return;
+		const names = tools
+			.filter((tool: any) => {
+				const source = tool?.sourceInfo?.source;
+				const path = tool?.sourceInfo?.path;
+				return source === "builtin" || (typeof path === "string" && path.startsWith("builtin:"));
+			})
+			.map((tool: any) => String(tool?.name ?? ""))
+			.filter((name: string) => name.length > 0);
+		if (names.length > 0) builtinToolNames = new Set(names);
+	} catch {
+		// Leave it unknown; styling every tool is the safe failure mode.
+	}
+}
+
+export function installToolRendererPatch(pi: ExtensionAPI): void {
+	const prototype = ToolExecutionComponent?.prototype as any;
+	const current = prototypeMethods(prototype);
+	if (!prototype || !current) return;
+
+	const previous = previousPatch();
+	const downstream = downstreamFor(prototype, current, previous);
+	// A live patch from a previous module instance would keep this module's theme
+	// state stranded in the old closure; unwind it before installing fresh.
+	if (previous?.active) restorePatch(previous);
+
+	const patch: ToolRendererPatch = {
+		version: 1,
+		prototype,
+		active: true,
+		downstream,
+		installed: undefined as unknown as ToolRenderMethods,
 	};
 
-	proto.getResultRenderer = function compactFallbackResultRenderer(this: any) {
-		const toolName = typeof this?.toolName === "string" ? this.toolName : "tool";
-		return (result: any, options: any, theme: CompactTheme, context: any) =>
-			renderResult(toolName, result, options, theme, context);
+	patch.installed = {
+		hasRendererDefinition: function (this: any, ...args: any[]) {
+			if (shouldStyle(this, patch)) return true;
+			return patch.downstream.hasRendererDefinition.apply(this, args);
+		},
+		getRenderShell: function (this: any, ...args: any[]) {
+			if (shouldStyle(this, patch)) return "self";
+			return patch.downstream.getRenderShell.apply(this, args);
+		},
+		getCallRenderer: function (this: any, ...args: any[]) {
+			if (shouldStyle(this, patch)) {
+				const toolName = toolNameOf(this);
+				return (callArgs: any, theme: CompactTheme, context: any) => renderCall(toolName, callArgs, theme, context);
+			}
+			return patch.downstream.getCallRenderer.apply(this, args);
+		},
+		getResultRenderer: function (this: any, ...args: any[]) {
+			if (shouldStyle(this, patch)) {
+				const toolName = toolNameOf(this);
+				return (result: any, options: any, theme: CompactTheme, context: any) =>
+					renderResult(toolName, result, options, theme, context);
+			}
+			return patch.downstream.getResultRenderer.apply(this, args);
+		},
 	};
 
-	proto.getRenderShell = function compactFallbackRenderShell(this: any) {
-		return "self";
-	};
+	for (const method of PATCH_METHODS) prototype[method] = (patch.installed as any)[method];
+	patchSlot()[TOOL_EXECUTION_PATCH_SYMBOL] = patch;
 
-	proto[TOOL_EXECUTION_PATCH_SYMBOL] = { originalGetCallRenderer, originalGetResultRenderer, originalGetRenderShell };
-	pi.on("session_shutdown", () => {
-		const state = proto[TOOL_EXECUTION_PATCH_SYMBOL];
-		if (!state) return;
-		proto.getCallRenderer = state.originalGetCallRenderer;
-		proto.getResultRenderer = state.originalGetResultRenderer;
-		proto.getRenderShell = state.originalGetRenderShell;
-		delete proto[TOOL_EXECUTION_PATCH_SYMBOL];
-	});
+	// Resolve which names Pi ships as built-ins: the opt-out rule needs it, and the
+	// registry is authoritative once the session starts.
+	refreshBuiltinToolNames(pi);
+	pi.on("session_start", () => refreshBuiltinToolNames(pi));
+
+	const uninstall = () => {
+		clearAllPendingRepaints();
+		restorePatch(patch);
+		if (patchSlot()[TOOL_EXECUTION_PATCH_SYMBOL] === patch) {
+			delete patchSlot()[TOOL_EXECUTION_PATCH_SYMBOL];
+		}
+	};
+	pi.on("session_shutdown", uninstall);
 }
 
 // ── Message renderer patches ─────────────────────────────────────
@@ -138,33 +302,4 @@ export function installMessageRenderers(pi: ExtensionAPI): void {
 		}
 		activeTheme = undefined;
 	});
-}
-
-// ── Delegating tool registration ─────────────────────────────────
-
-export function registerDelegatingTool(
-	pi: ExtensionAPI,
-	name: BuiltinToolName,
-	createTool: (cwd: string) => BuiltinTool,
-): void {
-	const cwd = process.cwd();
-	const original = createTool(cwd);
-	pi.registerTool({
-		name,
-		label: name,
-		description: original.description,
-		promptSnippet: (original as any).promptSnippet,
-		promptGuidelines: (original as any).promptGuidelines,
-		parameters: original.parameters as any,
-		renderShell: "self",
-		async execute(id: string, params: unknown, signal?: AbortSignal, onUpdate?: unknown, ctx?: any) {
-			return createTool(ctx?.cwd ?? cwd).execute(id, params, signal, onUpdate, ctx) as any;
-		},
-		renderCall(args: any, theme: CompactTheme, context: any) {
-			return renderCall(name, args, theme, context);
-		},
-		renderResult(result: any, options: any, theme: CompactTheme, context: any) {
-			return renderResult(name, result, options, theme, context);
-		},
-	} as any);
 }

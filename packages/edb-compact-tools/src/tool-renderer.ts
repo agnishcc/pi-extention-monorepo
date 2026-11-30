@@ -1,4 +1,5 @@
 import { keyHint } from "@earendil-works/pi-coding-agent";
+import { clearPendingRepaint, schedulePendingRepaint } from "./animation.js";
 import { BranchToolBlock, EmptyBlock } from "./branch-tool-block.js";
 import { MAX_EXPANDED_LINES } from "./constants.js";
 import { formatExpandedLines } from "./expanded-lines.js";
@@ -58,6 +59,7 @@ export function renderCall(_toolName: string, _args: any, _theme: CompactTheme, 
 
 export function renderResult(toolName: string, result: any, options: any, theme: CompactTheme, context: any) {
 	const args = context?.args;
+	const toolCallId: string | undefined = typeof context?.toolCallId === "string" ? context.toolCallId : undefined;
 
 	if (options?.isPartial) {
 		const partialText = cleanToolOutputText(textContent(result));
@@ -65,6 +67,8 @@ export function renderResult(toolName: string, result: any, options: any, theme:
 		const preview = partialText.trim()
 			? previewLines(partialText, mode, 5).map((line) => midLine(toolName, theme, line))
 			: [];
+		// Keep the pending indicator moving while the call produces no output.
+		if (toolCallId) schedulePendingRepaint(toolCallId, () => context?.invalidate?.());
 		return toolText(
 			"full",
 			toolName,
@@ -79,6 +83,8 @@ export function renderResult(toolName: string, result: any, options: any, theme:
 			{ pending: true, shimmerText: toolDisplayName(toolName, args) },
 		);
 	}
+
+	if (toolCallId) clearPendingRepaint(toolCallId);
 
 	const summary = summaryFor(toolName, result);
 	const text = textContent(result);

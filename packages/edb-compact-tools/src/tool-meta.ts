@@ -14,6 +14,10 @@ export function purple(text: string): string {
 }
 
 // ── Tool metadata registry ───────────────────────────────────────
+//
+// `color` is the per-tool outline palette. It is currently only consumed for
+// the `purple` skill-file accent; ordinary rows are status-coloured. The other
+// entries are kept as the vocabulary for a per-tool outline mode.
 
 type ToolMeta = {
 	color: string | ((args?: any) => string);

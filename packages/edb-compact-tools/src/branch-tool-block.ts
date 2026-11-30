@@ -25,14 +25,13 @@ export class BranchToolBlock {
 	render(width: number): string[] {
 		const renderWidth = Math.max(8, width - 1);
 		const lines = this.lines.length > 0 ? this.lines : [""];
-		const block = lines.map((line, index) => {
+		// No framing lines: the block is just the call row and its status row, so a
+		// long transcript stays dense instead of being cut by full-width rules.
+		return lines.map((line, index) => {
 			if (this.kind === "call" || index === 0) return this.renderTop(line, renderWidth);
 			const isLast = index === lines.length - 1;
 			return isLast ? this.renderBottom(line, renderWidth) : this.renderBody(line, renderWidth);
 		});
-		const spacerLine = " ".repeat(renderWidth);
-		const ruleLine = this.theme.fg("borderMuted", "─".repeat(renderWidth));
-		return [spacerLine, ruleLine, ...block, ruleLine, spacerLine];
 	}
 
 	invalidate(): void {}

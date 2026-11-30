@@ -1,16 +1,14 @@
+import { stripAnsi } from "@agnishc/edb-protocol/text";
 import { Markdown, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { OSC133_ZONE_END, OSC133_ZONE_FINAL, OSC133_ZONE_START, USER_MESSAGE_EMOJIS } from "./constants.js";
 import type { CompactTheme } from "./types.js";
 
-const ANSI_RE = /\x1b\[[0-9;]*m/g;
 const TRANSPARENT_BG = "\x1b[49m";
 const RESET = "\x1b[0m";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
-export function stripAnsi(text: string): string {
-	return text.replace(ANSI_RE, "");
-}
+export { stripAnsi };
 
 export function padVisible(text: string, width: number): string {
 	const clipped = truncateToWidth(text, width, "");

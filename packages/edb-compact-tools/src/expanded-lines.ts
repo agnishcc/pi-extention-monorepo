@@ -26,7 +26,27 @@ export function formatExpandedLines(toolName: string, text: string, theme: Compa
 	if (toolName === "ls") return formatLsLines(cleanText, theme);
 	if (toolName === "find") return formatFindLines(cleanText, theme);
 	if (toolName === "grep") return formatGrepLines(cleanText, theme, args);
+	if (toolName === "edit") return formatDiffLines(cleanText, theme);
 	return formatGenericLines(cleanText, theme);
+}
+
+/**
+ * Unified diff from Pi's edit result. Without this the diff fell through to the
+ * generic formatter, which failed to JSON-parse it and painted every line the
+ * same colour — no added/removed distinction, no hunk or file-header contrast.
+ */
+function formatDiffLines(text: string, theme: CompactTheme): string[] {
+	return previewLines(text, "head").map((line) => {
+		// File headers first: `+++`/`---` must not be read as content changes.
+		if (line.startsWith("+++") || line.startsWith("---")) return theme.fg("dim", line);
+		if (line.startsWith("diff ") || line.startsWith("index ") || line.startsWith("\\")) {
+			return theme.fg("muted", line);
+		}
+		if (line.startsWith("@@")) return theme.fg("accent", line);
+		if (line.startsWith("+")) return theme.fg("toolDiffAdded", line);
+		if (line.startsWith("-")) return theme.fg("toolDiffRemoved", line);
+		return theme.fg("toolOutput", line);
+	});
 }
 
 function formatReadLines(text: string, theme: CompactTheme): string[] {
@@ -66,13 +86,22 @@ function formatFindLines(text: string, theme: CompactTheme): string[] {
 function formatGrepLines(text: string, theme: CompactTheme, args?: any): string[] {
 	const pattern = typeof args?.pattern === "string" && args.pattern.length > 0 ? args.pattern : "";
 	const matcher = pattern ? new RegExp(escapeRegExp(pattern), "gi") : null;
+	// Colour around each match instead of nesting one colour inside another:
+	// `theme.fg` closes with a foreground reset, so an inner span would drop the
+	// outer colour for the rest of the line.
 	const highlight = (value: string) => {
 		if (!matcher) return theme.fg("toolOutput", value);
 		matcher.lastIndex = 0;
-		return theme.fg(
-			"toolOutput",
-			value.replace(matcher, (match) => theme.fg("warning", match)),
-		);
+		const pieces: string[] = [];
+		let last = 0;
+		for (const match of value.matchAll(matcher)) {
+			const index = match.index ?? 0;
+			if (index > last) pieces.push(theme.fg("toolOutput", value.slice(last, index)));
+			pieces.push(theme.fg("warning", match[0]));
+			last = index + match[0].length;
+		}
+		if (last < value.length) pieces.push(theme.fg("toolOutput", value.slice(last)));
+		return pieces.join("");
 	};
 	return previewLines(text, "head").map((line) => {
 		const match = line.match(/^([^:\n]+):(\d+):(.*)$/);

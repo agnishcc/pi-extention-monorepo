@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+### Fixed
+- `edit` rows are restyled on Pi 1.3. The opt-out rule keyed off `component.builtInToolDefinition`, a field that exists in SDK 0.83 but was removed in 1.3 — where `ToolExecutionComponent` keeps a single `toolDefinition` handed in by the session registry, and that object carries `renderShell: "self"` for edit. The field was always `undefined` at runtime, so edit kept Pi's native card. Built-in names are now resolved from `pi.getAllTools()` via `sourceInfo` (`source === "builtin"` or a `builtin:` path prefix), and an unresolved registry now means "style everything" instead of "yield".
+
+### Fixed
+- `edit` rows are restyled again. Pi passes the built-in definition through **both** `toolDefinition` (session registry, `interactive-mode.js`) and `builtInToolDefinition` (component lookup), so any check based on `renderShell === "self"` still exempted edit, whose built-in definition sets it. The opt-out now keys off built-in versus extension-supplied: a present `builtInToolDefinition` means the name is a Pi built-in and is always styled; only extension-supplied definitions may opt out.
+
+### Fixed
+- `edit` rows are restyled again. Pi's built-in edit definition sets `renderShell: "self"` (it ships its own diff UI and a `prepareArguments` shim), and the opt-out guard treated that as "do not restyle me", so edit kept the native card while every other tool used the compact row. Only an extension-supplied definition now counts as an opt-out.
+
+### Fixed
+- Expanded `edit` output is rendered as a unified diff. It previously fell through to the generic formatter, which failed to JSON-parse the diff and painted every line the same colour — no added/removed distinction, and file headers were indistinguishable from content.
+
+### Removed
+- The full-width horizontal rules and spacer lines above and below every tool row. Rows are now just the `●` call line and the `└─` status line; Pi's own component spacing separates them.
+
+### Changed
+- Take over rendering at the component level only. The seven built-in tools are no longer re-registered, so Pi keeps its own definitions, executors, and prompt text.
+- Patch `hasRendererDefinition` and `getRenderShell` alongside the call/result renderers, so tools without a custom renderer also take the compact path.
+- Tools whose definition declares `renderShell: "self"` are left untouched.
+- The patch chains to the previously installed renderer and only restores methods it still owns, so unloading no longer disables another extension's renderer.
+- Pending rows request a repaint on a timer so a silent call no longer shows a frozen indicator.
+
+### Fixed
+- Tool output is sanitised before it is measured or painted: OSC, CSI, DCS, and control sequences are stripped, so colourised output or a `cat` of a binary cannot corrupt the screen or drive the terminal.
+- `grep` expansion no longer loses its base colour after the first match (a nested `theme.fg` let the inner foreground reset win).
+
+### Removed
+- Dead `ToolBlock` class, `registerDelegatingTool`, and the unused assistant emoji/marker constants.
+
 ## [0.21.1] - 2026-08-06
 
 ## [0.21.0] - 2026-08-06
