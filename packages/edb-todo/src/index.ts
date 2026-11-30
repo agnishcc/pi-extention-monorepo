@@ -24,10 +24,10 @@ import { ProcessTracker } from "./process-tracker.js";
 import { buildSystemPromptBlock, formatListForLLM } from "./prompt.js";
 import { createTodoCapability } from "./rpc/capability.js";
 import { TodoRpcServer } from "./rpc/server.js";
-import { TodoCreateParams, TodoGetParams, TodoUpdateParams } from "./schemas.js";
+import { TodoCreateParams, TodoGetParams, TodoTaskOutputSchema, TodoUpdateParams } from "./schemas.js";
 import { priorityColor, priorityLabel, renderTaskListResult, TodoWidget } from "./state.js";
 import { TaskService } from "./task-service.js";
-import type { TaskDetails, TaskPriority } from "./types.js";
+import type { Task, TaskDetails, TaskPriority } from "./types.js";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -68,6 +68,14 @@ export default function todoExtension(pi: ExtensionAPI): void {
 	let taskService = new TaskService(store);
 	let rpcServer: TodoRpcServer | undefined;
 	const rootActor = { agentId: "root", runId: null };
+	/**
+	 * structuredContent must be plain JSON: task records are interfaces (no string index
+	 * signature) and carry optional undefined fields, so serialize rather than cast.
+	 */
+	function toStructuredContent(tasks: Task[]): any {
+		return JSON.parse(JSON.stringify({ tasks }));
+	}
+
 	function setStore(nextStore: FileTaskStore) {
 		store = nextStore;
 		taskService = new TaskService(store);
@@ -264,6 +272,7 @@ Check TaskList first to avoid duplicates; wire dependencies later with TaskUpdat
 			"Check TaskList after completing a task for newly unblocked work.",
 		],
 		parameters: TodoCreateParams,
+		outputSchema: TodoTaskOutputSchema,
 
 		async execute(_id, params, _signal, _onUpdate, ctx) {
 			autoClear.resetBatchCountdown();
@@ -305,6 +314,7 @@ Check TaskList first to avoid duplicates; wire dependencies later with TaskUpdat
 						},
 					],
 					details: { tasks: [...store.list()] } satisfies TaskDetails,
+					structuredContent: toStructuredContent([...store.list()]),
 				};
 			}
 
@@ -318,6 +328,7 @@ Check TaskList first to avoid duplicates; wire dependencies later with TaskUpdat
 						},
 					],
 					details: { tasks: [...store.list()] } satisfies TaskDetails,
+					structuredContent: toStructuredContent([...store.list()]),
 				};
 			}
 			const task = await taskService.create(
@@ -336,6 +347,7 @@ Check TaskList first to avoid duplicates; wire dependencies later with TaskUpdat
 			return {
 				content: [{ type: "text", text: `Task #${task.id} created successfully: ${task.content}` }],
 				details: { tasks: [...store.list()] } satisfies TaskDetails,
+				structuredContent: toStructuredContent([...store.list()]),
 			};
 		},
 
@@ -381,6 +393,7 @@ Use to: see available (pending, unblocked) work, check overall progress, find bl
 Output fields per task: id, content, status (pending/in_progress/blocked/failed/cancelled/completed), priority (high/medium/low), blockedBy (open IDs that must resolve first). Use TaskGet with a task ID for full details.`,
 		promptSnippet: "List all tasks in the task list with status, priority, and dependency info",
 		parameters: Type.Object({}),
+		outputSchema: TodoTaskOutputSchema,
 
 		async execute() {
 			const tasks = store.list();
@@ -388,6 +401,7 @@ Output fields per task: id, content, status (pending/in_progress/blocked/failed/
 				return {
 					content: [{ type: "text", text: "No tasks found" }],
 					details: { tasks: [] } satisfies TaskDetails,
+					structuredContent: toStructuredContent([]),
 				};
 
 			const statusOrder: Record<string, number> = {
@@ -425,6 +439,7 @@ Output fields per task: id, content, status (pending/in_progress/blocked/failed/
 			return {
 				content: [{ type: "text", text: lines.join("\n") }],
 				details: { tasks: sorted } satisfies TaskDetails,
+				structuredContent: toStructuredContent(sorted),
 			};
 		},
 
@@ -448,6 +463,7 @@ Use when: you need full description/context before starting work, to understand 
 Returns: content, description, status (pending/in_progress/blocked/failed/cancelled/completed), priority (high/medium/low), blocks (tasks waiting on it), blockedBy (tasks that must finish first). After fetching, verify blockedBy is empty before starting. Use TaskList for summaries.`,
 		promptSnippet: "Retrieve full details of a task by ID, including description and dependencies",
 		parameters: TodoGetParams,
+		outputSchema: TodoTaskOutputSchema,
 
 		async execute(_id, params) {
 			const task = store.get(params.id);
@@ -488,6 +504,7 @@ Returns: content, description, status (pending/in_progress/blocked/failed/cancel
 			return {
 				content: [{ type: "text", text: lines.join("\n") }],
 				details: { tasks: [task] } satisfies TaskDetails,
+				structuredContent: toStructuredContent([task]),
 			};
 		},
 
@@ -517,6 +534,7 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 			"ONLY mark completed when fully done — not when tests are failing or implementation is partial.",
 		],
 		parameters: TodoUpdateParams,
+		outputSchema: TodoTaskOutputSchema,
 
 		async execute(_id, params, _signal, _onUpdate, ctx) {
 			const { id, ...fields } = params;
@@ -526,6 +544,7 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 				return {
 					content: [{ type: "text", text: `Task #${id} not found` }],
 					details: { tasks: [...store.list()] } satisfies TaskDetails,
+					structuredContent: toStructuredContent([...store.list()]),
 				};
 			}
 
@@ -534,6 +553,7 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 				return {
 					content: [{ type: "text", text: `⚠ Not updated: ${warnings.join("; ")}` }],
 					details: { tasks: [...store.list()] } satisfies TaskDetails,
+					structuredContent: toStructuredContent([...store.list()]),
 				};
 			}
 
@@ -565,6 +585,7 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 			return {
 				content: [{ type: "text", text: msg }],
 				details: { tasks: [...store.list()] } satisfies TaskDetails,
+				structuredContent: toStructuredContent([...store.list()]),
 			};
 		},
 
@@ -701,20 +722,44 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 	});
 
 	// ── Commands: /tasks (alias: /todos) ──────────────────────────────────────
-	const openTasksMenu = async (_args: string, ctx: any) => {
+	const openTasksMenu = async (args: string, ctx: any) => {
 		if (!ctx.hasUI) {
 			ctx.ui.notify(store.list().length === 0 ? "No tasks yet." : formatListForLLM(store), "info");
 			return;
 		}
-		await openTodosMenu(ctx.ui, store, taskService, cfg, cwd, (taskId, status) => {
-			if (status === "in_progress") widget.setActiveTask(taskId);
-			else if (status) widget.setActiveTask(taskId, false);
-			widget.update();
-		});
+		const requestedId = (args ?? "").trim().replace(/^#/, "");
+		await openTodosMenu(
+			ctx.ui,
+			store,
+			taskService,
+			cfg,
+			cwd,
+			(taskId, status) => {
+				if (status === "in_progress") widget.setActiveTask(taskId);
+				else if (status) widget.setActiveTask(taskId, false);
+				widget.update();
+			},
+			requestedId || undefined,
+		);
 	};
 
 	pi.registerCommand("tasks", {
-		description: "Open the interactive task viewer and manager",
+		description: "Open the interactive task viewer and manager · /tasks <id>",
+		getArgumentCompletions: (prefix: string) => {
+			const query = (prefix ?? "").trim().replace(/^#/, "").toLowerCase();
+			return store
+				.list()
+				.filter(
+					(task) =>
+						!query || task.id.toLowerCase().startsWith(query) || task.content.toLowerCase().includes(query),
+				)
+				.slice(0, 20)
+				.map((task) => ({
+					value: task.id,
+					label: `#${task.id} ${task.content}`,
+					description: `${task.status} · ${task.priority}`,
+				}));
+		},
 		handler: openTasksMenu,
 	});
 

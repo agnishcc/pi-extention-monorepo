@@ -135,3 +135,33 @@ export const TodoUpdateParams = Type.Object({
 export const TodoRemoveParams = Type.Object({
 	ids: Type.Array(Type.String(), { description: "Task IDs to remove from the list permanently." }),
 });
+
+// ── Task output schema (structuredContent for programmatic/codemode callers) ───
+
+export const TaskSchema = Type.Object({
+	id: Type.String(),
+	content: Type.String(),
+	status: StringEnum(["pending", "in_progress", "completed", "blocked", "failed", "cancelled"] as const),
+	priority: StringEnum(["high", "medium", "low"] as const),
+	description: Type.Optional(Type.String()),
+	activeForm: Type.Optional(Type.String()),
+	owner: Type.Optional(Type.String()),
+	parentId: Type.Optional(Type.String()),
+	groupId: Type.Optional(Type.String()),
+	blockedByGroup: Type.Optional(Type.String()),
+	blockQuestion: Type.Optional(Type.String()),
+	blockMessageId: Type.Optional(Type.String()),
+	metadata: Type.Record(Type.String(), Type.Any()),
+	blocks: Type.Array(Type.String()),
+	blockedBy: Type.Array(Type.String()),
+	createdAt: Type.Number(),
+	updatedAt: Type.Number(),
+	startedAt: Type.Optional(Type.Number()),
+	completedAt: Type.Optional(Type.Number()),
+	blockedAt: Type.Optional(Type.Number()),
+});
+
+/** Shape of `structuredContent` returned by every task tool. */
+export const TodoTaskOutputSchema = Type.Object({
+	tasks: Type.Array(TaskSchema),
+});

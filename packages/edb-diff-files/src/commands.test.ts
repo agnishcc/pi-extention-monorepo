@@ -21,6 +21,11 @@ describe("edb-diff-files registration", () => {
 		expect(commands.get("diff-files").description).toContain("Deprecated alias");
 	});
 
+	it("offers argument completions for tracked files", () => {
+		const commands = harness();
+		expect(commands.get("files").getArgumentCompletions("")).toEqual([]);
+	});
+
 	it("reports blocked:question while the viewer waits for input", async () => {
 		const commands = harness();
 		const captured: { options?: any; calls: number } = { calls: 0 };

@@ -332,6 +332,7 @@ export async function openTodosMenu(
 	cfg: TodoConfig,
 	cwd: string,
 	onTaskUpdate: (taskId: string, status?: string) => void,
+	initialTaskId?: string,
 ): Promise<void> {
 	const AUTO_CLEAR_DELAY = 4;
 
@@ -429,5 +430,7 @@ export async function openTodosMenu(
 		return viewTasks();
 	};
 
+	// /tasks <id> jumps straight to that task's detail view.
+	if (initialTaskId && store.get(initialTaskId)) return viewTaskDetail(initialTaskId);
 	await mainMenu();
 }

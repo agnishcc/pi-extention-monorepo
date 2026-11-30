@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Task tools declare `outputSchema` and return `structuredContent` (`{ tasks }`), so codemode and other programmatic callers get structured task data instead of parsing text.
+- `/tasks <id>` jumps straight to that task's detail view, with argument completions over task IDs and content.
+
 ### Changed
 - The `/tasks → ⚙ Settings` panel reports `blocked: question` over OSC 7501 while it is open.
 

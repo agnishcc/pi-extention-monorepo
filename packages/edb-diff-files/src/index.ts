@@ -39,8 +39,10 @@ class FilesViewComponent {
 		private readonly theme: any,
 		private readonly onClose: () => void,
 		tui: any,
+		initialIndex = 0,
 	) {
 		this.tui = tui;
+		this.cursor = Math.max(0, initialIndex);
 	}
 
 	// ── Keyboard handling ──────────────────────────────────────────────────────
@@ -501,16 +503,38 @@ export default function diffFilesExtension(pi: any): void {
 			for (const [path, lines] of computed) diffs.set(path, lines);
 		}
 
+		const requested = String(_args ?? "").trim();
+		const initialIndex = requested
+			? Math.max(
+					0,
+					entries.findIndex(
+						(entry: FileEntry) => entry.relPath === requested || entry.relPath.endsWith(`/${requested}`),
+					),
+				)
+			: 0;
+
 		await ctx.ui.custom(
 			(tui: any, theme: any, _kb: any, done: () => void) => {
-				return new FilesViewComponent(entries, diffs, theme, () => done(), tui);
+				return new FilesViewComponent(entries, diffs, theme, () => done(), tui, initialIndex);
 			},
 			{ blocked: { kind: "question", message: "Changed files" } },
 		);
 	};
 
 	pi.registerCommand("files", {
-		description: "Show all files changed in this session with inline diff viewer",
+		description: "Show all files changed in this session with inline diff viewer · /files <path>",
+		getArgumentCompletions: (prefix: string) => {
+			const query = String(prefix ?? "").trim();
+			return tracker
+				.getEntries()
+				.filter((entry: FileEntry) => !query || entry.relPath.includes(query))
+				.slice(0, 20)
+				.map((entry: FileEntry) => ({
+					value: entry.relPath,
+					label: entry.relPath,
+					description: entry.changeType,
+				}));
+		},
 		handler: openFilesViewer,
 	});
 
