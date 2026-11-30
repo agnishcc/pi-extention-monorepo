@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Comparison failures are reported through `logDiagnostic` instead of `console.error`. The `console.log` in the no-UI branch is intentional and unchanged: with no TUI, stdout is the output channel.
+
 ### Added
 - `/prompt-diff` (alias `/system-prompt-diff`) command with a tabbed overlay showing a summary, a line-by-line diff, your active system prompt, and the bundled default prompt
 - Pi installation directory is now discovered automatically across global npm, pnpm, yarn, bun, standalone binaries, and development checkouts

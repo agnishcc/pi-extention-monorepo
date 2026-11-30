@@ -1,3 +1,4 @@
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { comparePrompts, getBundledDefaultPrompt, readFallbackSystemPrompt } from "./compare";
 import {
@@ -75,7 +76,7 @@ export async function handlePromptDiffCommand(_args: string, ctx: ExtensionComma
 		if (ctx.hasUI) {
 			ctx.ui.notify(`Failed to compare system prompts: ${msg}`, "error");
 		} else {
-			console.error("[edb-system-prompt-watch] Failed to compare system prompts:", error);
+			logDiagnostic("edb-system-prompt-watch", "Failed to compare system prompts", error);
 		}
 	}
 }
@@ -98,7 +99,7 @@ export default function systemPromptWatchExtension(pi: ExtensionAPI): void {
 				"warning",
 			);
 		} catch (error: unknown) {
-			console.error("[edb-system-prompt-watch] Failed to check Pi default system prompt:", error);
+			logDiagnostic("edb-system-prompt-watch", "Failed to check Pi default system prompt", error);
 		}
 	});
 
