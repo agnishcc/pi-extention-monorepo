@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Added
 - The completion notification now reports the model used and what naming cost: `Session named: <title> · <provider>/<model> · 812 tok · 1.3s`. It is transient only — no footer chip or status entry is left behind.

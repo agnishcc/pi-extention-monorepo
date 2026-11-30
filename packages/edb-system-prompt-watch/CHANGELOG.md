@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Changed
 - Comparison failures are reported through `logDiagnostic` instead of `console.error`. The `console.log` in the no-UI branch is intentional and unchanged: with no TUI, stdout is the output channel.

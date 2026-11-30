@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-auto-name-session",
-	"version": "0.21.1",
+	"version": "0.21.2",
 	"description": "Pi extension: replace Pi's first-message session label with a generated title",
 	"keywords": [
 		"pi-package",
@@ -41,6 +41,6 @@
 		"@earendil-works/pi-coding-agent": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.1"
+		"@agnishc/edb-protocol": "^0.21.2"
 	}
 }

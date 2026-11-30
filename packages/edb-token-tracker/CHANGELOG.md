@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Changed
 - Postgres pool and write failures are reported through `logDiagnostic` instead of `console.error`.

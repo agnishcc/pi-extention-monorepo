@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Fixed
 - The system prompt, tool definitions, message history, and full-context view are sanitised before rendering and before clipboard copy, so terminal control sequences in tool results cannot corrupt the screen or drive the terminal.

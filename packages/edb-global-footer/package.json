@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-global-footer",
-	"version": "0.21.1",
+	"version": "0.21.2",
 	"description": "Pi extension: two-line status footer showing path, git branch, token usage, and model",
 	"keywords": [
 		"pi-package",
@@ -42,6 +42,6 @@
 		"@earendil-works/pi-tui": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.1"
+		"@agnishc/edb-protocol": "^0.21.2"
 	}
 }

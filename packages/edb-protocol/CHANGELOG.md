@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Added
 - `./text` export with `stripAnsi`, `sanitizeTerminalText`, `oneLine`, and `truncateWithEllipsis`. Six packages had their own ANSI handling; `stripAnsi` and the replay sanitizer are now single implementations with one test suite.

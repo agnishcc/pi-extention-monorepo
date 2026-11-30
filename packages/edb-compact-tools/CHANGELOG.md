@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Fixed
 - `edit` rows are restyled on Pi 1.3. The opt-out rule keyed off `component.builtInToolDefinition`, a field that exists in SDK 0.83 but was removed in 1.3 — where `ToolExecutionComponent` keeps a single `toolDefinition` handed in by the session registry, and that object carries `renderShell: "self"` for edit. The field was always `undefined` at runtime, so edit kept Pi's native card. Built-in names are now resolved from `pi.getAllTools()` via `sourceInfo` (`source === "builtin"` or a `builtin:` path prefix), and an unresolved registry now means "style everything" instead of "yield".

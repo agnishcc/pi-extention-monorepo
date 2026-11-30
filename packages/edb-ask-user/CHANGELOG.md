@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Added
 - Native Pi program status: `ctx.ui.custom()` now receives `blocked: { kind: "question", message: "Waiting for your answer" }`, so terminals supporting OSC 7501 (e.g. rex) show Pi as blocked while a questionnaire is waiting. Pi clears the record when the dialog closes — no custom OSC or event-bus code.

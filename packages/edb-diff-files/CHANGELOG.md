@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Changed
 - Command renamed to `/files`; `/diff-files` remains as a deprecated alias.

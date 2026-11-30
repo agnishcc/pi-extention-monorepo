@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.2] - 2026-11-30
 
 ### Changed
 - The working indicator is driven by a single ticker. Shimmer, verb rotation, elapsed time, and tool-label rotation used to run on four independent intervals repainting the same line.
