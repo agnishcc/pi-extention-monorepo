@@ -722,7 +722,9 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 		render();
 	});
 
-	pi.on("agent_end", async (_event, agentCtx) => {
+	// agent_settled, not agent_end: auto-retries and compaction retries follow agent_end,
+	// so stopping the spinner there would show idle while the agent is still working.
+	pi.on("agent_settled", async (_event, agentCtx) => {
 		ctx = agentCtx;
 		const totalMs = startedAt > 0 ? Date.now() - startedAt : 0;
 

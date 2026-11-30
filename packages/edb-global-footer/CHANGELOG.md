@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- The working indicator stops on `agent_settled` instead of `agent_end`. Retries and compaction retries follow `agent_end`, so the spinner used to disappear while the agent was still working.
+
 ## [0.21.2] - 2026-11-30
 
 ### Changed

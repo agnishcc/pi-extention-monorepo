@@ -199,7 +199,9 @@ export default function todoExtension(pi: ExtensionAPI): void {
 		return { systemPrompt: `${event.systemPrompt}\n\n${block}` };
 	});
 
-	pi.on("agent_end", async (_event, ctx) => {
+	// agent_settled, not agent_end: retries, compaction retries and queued follow-ups can
+	// follow agent_end, so refreshing there would repaint a stale list mid-retry.
+	pi.on("agent_settled", async (_event, ctx) => {
 		widget.setUICtx(ctx.ui);
 		widget.update();
 	});
