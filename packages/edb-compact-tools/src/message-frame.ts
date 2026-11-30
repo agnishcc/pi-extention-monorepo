@@ -111,8 +111,8 @@ function cleanPersistedAnsiArtifacts(line: string): string {
 	return line.replace(/【(?:\d{1,3};)*\d{1,3}m/g, "").replaceAll("】", "");
 }
 
-function sanitizeRenderedTextBlockLines(lines: string[]): string[] {
-	return trimVisualBlankLines(lines).map((line) =>
+function sanitizeRenderedTextBlockLines(lines: readonly string[]): string[] {
+	return trimVisualBlankLines([...lines]).map((line) =>
 		trimAnsiRight(cleanPersistedAnsiArtifacts(stripBackgroundAnsi(line))),
 	);
 }

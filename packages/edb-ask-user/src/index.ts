@@ -97,7 +97,7 @@ export default function askUserExtension(pi: ExtensionAPI): void {
 			const questions: AskQuestion[] = params.questions.map((q, i) => ({
 				...q,
 				label: q.label || `Q${i + 1}`,
-			}));
+			})) as AskQuestion[];
 
 			const useOverlay = params.overlay ?? false;
 			// Native Pi program status (OSC 7501): terminals that support it (e.g. rex) show Pi as

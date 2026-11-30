@@ -112,7 +112,7 @@ Guidelines:
 		it("retrieves the bundled default prompt from installed Pi", async () => {
 			const bundled = await getBundledDefaultPrompt();
 			expect(bundled.prompt).toBeTruthy();
-			expect(bundled.prompt).toContain("You are an expert coding assistant");
+			expect(bundled.prompt).toMatch(/You are a[^.\n]*coding assistant/i);
 			expect(bundled.sourcePath).toBeTruthy();
 			expect(bundled.version).toBeTruthy();
 		});

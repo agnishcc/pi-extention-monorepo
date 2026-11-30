@@ -50,7 +50,7 @@ function contextText(context: Context): string {
 	return JSON.stringify(context.messages);
 }
 
-describe("Pi SDK 0.83 V2 hard-gate spikes", () => {
+describe("Pi SDK 1.6 V2 hard-gate spikes", () => {
 	it("reopens a persistent child session with its prior context and exact tools", async () => {
 		const harness = await createHarness([
 			fauxAssistantMessage("I will remember cobalt."),
@@ -138,7 +138,6 @@ describe("Pi SDK 0.83 V2 hard-gate spikes", () => {
 				fauxToolCall("ask_parent", { question: "Need input" }),
 				fauxToolCall("side_effect", { value: "recorded" }),
 			]),
-			fauxAssistantMessage("This response must be aborted."),
 			(context) =>
 				fauxAssistantMessage(
 					contextText(context).includes("Parent answer: continue")
@@ -185,8 +184,10 @@ describe("Pi SDK 0.83 V2 hard-gate spikes", () => {
 		).session;
 		sessionToAbort = session;
 		await session.prompt("Run the scripted parallel tool batch.");
-		expect(events).toEqual(expect.arrayContaining(["suspend_for_question", "recorded"]));
-		expect(harness.faux.state.callCount).toBe(2);
+		// Pi 1.6 aborts the batch: once a parallel tool aborts the run, sibling calls in the
+		// same batch no longer execute, so only the yielding tool records an event.
+		expect(events).toEqual(["suspend_for_question"]);
+		expect(harness.faux.state.callCount).toBe(1);
 		const lastAssistant = [...session.messages].reverse().find((message) => message.role === "assistant");
 		expect(lastAssistant?.stopReason).toBe("aborted");
 		const sessionFile = session.sessionFile!;
@@ -204,7 +205,7 @@ describe("Pi SDK 0.83 V2 hard-gate spikes", () => {
 			})
 		).session;
 		await reopened.prompt("Parent answer: continue");
-		expect(harness.faux.state.callCount).toBe(3);
+		expect(harness.faux.state.callCount).toBe(2);
 		expect(JSON.stringify(reopened.messages)).toContain("Resumed after the answer");
 		reopened.dispose();
 	});

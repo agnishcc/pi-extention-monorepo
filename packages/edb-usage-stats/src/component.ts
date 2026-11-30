@@ -104,7 +104,7 @@ function createSettingsView(settings: UsageSettings, tui: any, theme: any, onBac
 
 	return {
 		render(width: number): string[] {
-			return container.render(width);
+			return [...container.render(width)];
 		},
 		handleInput(data: string): void {
 			settingsList.handleInput?.(data);
