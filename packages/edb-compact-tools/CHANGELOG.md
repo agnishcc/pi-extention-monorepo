@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.4] - 2026-11-30
 
 ### Changed
 - Tool rendering is claimed through Pi's native `registerToolRenderer` resolver instead of patching

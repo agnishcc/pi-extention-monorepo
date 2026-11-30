@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.4] - 2026-11-30
 
 ### Added
 - `/files <path>` opens the viewer focused on that file, with argument completions over the tracked paths.

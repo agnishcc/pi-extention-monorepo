@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.4] - 2026-11-30
 
 ### Added
 - Task tools declare `outputSchema` and return `structuredContent` (`{ tasks }`), so codemode and other programmatic callers get structured task data instead of parsing text.

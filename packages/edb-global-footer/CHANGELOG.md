@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.4] - 2026-11-30
 
 ### Added
 - The footer shows a `⏸ waiting …` chip while any blocking prompt is open, driven by Pi's `ui_prompt_start`/`ui_prompt_end` events. Covers built-in dialogs and every extension's select/confirm/input/editor/custom prompt, with the prompt title when one is supplied.

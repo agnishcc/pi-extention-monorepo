@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.4] - 2026-11-30
 
 ### Fixed
 - `ask_user` fails with a clear message outside the TUI (`rpc`/`json`/`print`). `ctx.ui.custom()` degrades to `undefined` there, which previously surfaced as an unexplained cancellation.
