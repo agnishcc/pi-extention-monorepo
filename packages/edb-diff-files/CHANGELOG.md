@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- Command renamed to `/files`; `/diff-files` remains as a deprecated alias.
+- Widget now shows 5 files by default (was 8); override with `FILES_WIDGET_MAX_LINES` or `filesWidgetMaxLines`.
+- Overflow line is now `… +N more (run /files)`.
+
 ### Fixed
 - Diff bodies are sanitised: terminal control sequences in file content are stripped before they reach the viewer, so a colourised or binary file can no longer corrupt the screen or drive the terminal.
 

@@ -8,7 +8,7 @@ import { ChangeType, type Colors, type FileEntry, type WidgetConfig } from "./ty
  *   + src/new-file.ts
  *   ~ src/existing.ts
  *   - src/removed.ts
- *   … 3 more
+ *   … +3 more (run /files)
  */
 export function renderWidget(entries: ReadonlyArray<FileEntry>, colors: Colors, config: WidgetConfig): string[] {
 	if (entries.length === 0) return [];
@@ -42,9 +42,9 @@ export function renderWidget(entries: ReadonlyArray<FileEntry>, colors: Colors, 
 		lines.push(` ${prefix} ${colors.fgDim}${entry.relPath}${colors.rst}`);
 	}
 
-	const remaining = visible.length - config.maxLines;
+	const remaining = visible.length - shown.length;
 	if (remaining > 0) {
-		lines.push(`${colors.fgMuted}  … ${remaining} more${colors.rst}`);
+		lines.push(`${colors.fgMuted}  … +${remaining} more (run /files)${colors.rst}`);
 	}
 
 	return lines;

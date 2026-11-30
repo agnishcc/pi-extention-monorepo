@@ -20,8 +20,10 @@ pi install npm:@agnishc/edb-diff-files
 ## Usage
 
 ```
-/diff-files
+/files
 ```
+
+`/diff-files` still works as a deprecated alias.
 
 | Key | Action |
 |-----|--------|
@@ -37,7 +39,7 @@ Set via environment variables or `~/.pi/settings.json`:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `FILES_WIDGET_MAX_LINES` | `8` | Max files shown in widget |
+| `FILES_WIDGET_MAX_LINES` | `5` | Max files shown in widget before the `… +N more` line |
 | `FILES_WIDGET_SHOW_HEADER` | `true` | Show "N files changed" header |
 | `FILES_WIDGET_INCLUDE_DELETED` | `false` | Include deleted files in widget |
 

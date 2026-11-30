@@ -6,7 +6,7 @@ import type { Colors, WidgetConfig } from "./types";
 // ---------------------------------------------------------------------------
 
 const DEFAULTS: WidgetConfig = {
-	maxLines: 8,
+	maxLines: 5,
 	showHeader: true,
 	includeDeleted: false,
 	cwd: process.cwd(),

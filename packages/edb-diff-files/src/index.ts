@@ -21,7 +21,7 @@ const FILTER_LABEL: Record<FilterMode, string> = {
 	deleted: "-deleted",
 };
 
-// ─── Interactive /diff-files viewer ──────────────────────────────────────────
+// ─── Interactive /files viewer ────────────────────────────────────
 
 class FilesViewComponent {
 	private mode: "list" | "diff" = "list";
@@ -473,38 +473,45 @@ export default function diffFilesExtension(pi: any): void {
 		inGit = await isGitRepo(config.cwd);
 	});
 
-	// ── /diff-files command ────────────────────────────────────────────────
-	pi.registerCommand("diff-files", {
-		description: "Show all files changed in this session with inline diff viewer",
-		handler: async (_args: any, ctx: any) => {
-			const entries = tracker.getEntries();
+	// ── Commands: /files (alias: /diff-files) ─────────────────────────────
+	const openFilesViewer = async (_args: any, ctx: any) => {
+		const entries = tracker.getEntries();
 
-			if (!ctx.hasUI) {
-				if (entries.length === 0) {
-					ctx.ui.notify("No files changed yet.", "info");
-					return;
-				}
-				const lines = entries.map((e: FileEntry) => {
-					const prefix =
-						e.changeType === ChangeType.Created ? "+" : e.changeType === ChangeType.Edited ? "~" : "-";
-					return `${prefix} ${e.relPath}`;
-				});
-				ctx.ui.notify(lines.join("\n"), "info");
+		if (!ctx.hasUI) {
+			if (entries.length === 0) {
+				ctx.ui.notify("No files changed yet.", "info");
 				return;
 			}
-
-			// Pre-compute diffs for every tracked file before opening the panel.
-			const diffs = new Map<string, string[]>();
-			if (inGit) {
-				const computed = await Promise.all(
-					entries.map(async (entry: FileEntry) => [entry.path, await getFileDiff(config.cwd, entry)] as const),
-				);
-				for (const [path, lines] of computed) diffs.set(path, lines);
-			}
-
-			await ctx.ui.custom((tui: any, theme: any, _kb: any, done: () => void) => {
-				return new FilesViewComponent(entries, diffs, theme, () => done(), tui);
+			const lines = entries.map((e: FileEntry) => {
+				const prefix = e.changeType === ChangeType.Created ? "+" : e.changeType === ChangeType.Edited ? "~" : "-";
+				return `${prefix} ${e.relPath}`;
 			});
-		},
+			ctx.ui.notify(lines.join("\n"), "info");
+			return;
+		}
+
+		// Pre-compute diffs for every tracked file before opening the panel.
+		const diffs = new Map<string, string[]>();
+		if (inGit) {
+			const computed = await Promise.all(
+				entries.map(async (entry: FileEntry) => [entry.path, await getFileDiff(config.cwd, entry)] as const),
+			);
+			for (const [path, lines] of computed) diffs.set(path, lines);
+		}
+
+		await ctx.ui.custom((tui: any, theme: any, _kb: any, done: () => void) => {
+			return new FilesViewComponent(entries, diffs, theme, () => done(), tui);
+		});
+	};
+
+	pi.registerCommand("files", {
+		description: "Show all files changed in this session with inline diff viewer",
+		handler: openFilesViewer,
+	});
+
+	// Deprecated alias, kept for one release cycle.
+	pi.registerCommand("diff-files", {
+		description: "Deprecated alias for /files",
+		handler: openFilesViewer,
 	});
 }
