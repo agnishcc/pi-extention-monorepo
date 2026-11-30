@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Added
+- The completion notification now reports the model used and what naming cost: `Session named: <title> · <provider>/<model> · 812 tok · 1.3s`. It is transient only — no footer chip or status entry is left behind.
+
+### Added
+- `/autoname-sessions` opens an interactive panel: toggle automatic naming, pick the model from a fuzzy-searchable list, or name the session immediately. Toggles and model picks save as you change them; only Close and "name now" dismiss the panel.
+- The model list marks the current choice and offers `Session model (default)` to follow whatever model the session uses.
+
+### Added
+- `/autoname` command: `status`, `model`, `on`, `off`, `now`, `reset`.
+- `/autoname model` opens a picker over every model with working credentials, plus a "session model" option.
+- Settings file at `$PI_CODING_AGENT_DIR/edb-auto-name-session.json`: `enabled`, `model`, `fallbackToSessionModel`, `maxChars`, `announce`. Package-owned so writes cannot race Pi's own `settings.json`.
+- Fallback chain: configured model, then the session model when `fallbackToSessionModel` is on. The previous behaviour was a single hardcoded model that silently did nothing when unavailable.
+
+### Changed
+- The extension no longer touches the agent context at all: the `before_agent_start` handler that appended `Current session name: …` to the system prompt is gone. Naming runs in a side channel and nothing is injected.
+- `maxChars` is configurable and applied by `sanitizeSessionName`.
+
+### Changed
+- Failures and configuration warnings (missing API key, unknown model, generation error) are reported through `logDiagnostic` instead of `console.warn`/`console.error`. This path runs on `message_end`, so the old behaviour wrote to stdout exactly while the TUI was rendering.
+
 ## [0.21.1] - 2026-08-06
 
 ## [0.21.0] - 2026-08-06

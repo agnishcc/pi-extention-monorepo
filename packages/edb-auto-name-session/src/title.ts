@@ -16,6 +16,16 @@ export function countUserMessages(entries: SessionEntry[]): number {
 	return entries.filter(isUserMessageEntry).length;
 }
 
+/** First user prompt in the session, used by `/autoname now`. */
+export function firstUserPrompt(entries: SessionEntry[]): string {
+	for (const entry of entries) {
+		if (!isUserMessageEntry(entry)) continue;
+		const text = extractUserText(entry.message.content);
+		if (text) return text;
+	}
+	return "";
+}
+
 export function extractUserText(content: unknown): string {
 	if (typeof content === "string") return normalizePrompt(content);
 	if (!Array.isArray(content)) return "";
@@ -28,7 +38,7 @@ export function extractUserText(content: unknown): string {
 	);
 }
 
-export function sanitizeSessionName(value: string): string | undefined {
+export function sanitizeSessionName(value: string, maxChars = MAX_TITLE_CHARS): string | undefined {
 	const firstLine = value
 		.replace(/^```[a-z0-9_-]*\s*/i, "")
 		.replace(/```$/g, "")
@@ -47,9 +57,10 @@ export function sanitizeSessionName(value: string): string | undefined {
 		.trim();
 
 	if (!title) return undefined;
-	if (title.length <= MAX_TITLE_CHARS) return title;
+	const limit = Math.max(1, Math.min(maxChars, MAX_TITLE_CHARS * 4));
+	if (title.length <= limit) return title;
 
-	title = title.slice(0, MAX_TITLE_CHARS).trimEnd();
+	title = title.slice(0, limit).trimEnd();
 	const lastSpace = title.lastIndexOf(" ");
 	if (lastSpace > 20) title = title.slice(0, lastSpace);
 	return title.trim() || undefined;
