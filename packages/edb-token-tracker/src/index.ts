@@ -10,6 +10,7 @@
  * Override with PI_TOKEN_TRACKER_DATABASE_URL or DATABASE_URL.
  */
 
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import pg from "pg";
 
@@ -49,7 +50,7 @@ function getPool(): pg.Pool {
 		connectionTimeoutMillis: 5_000,
 	});
 	pool.on("error", (err) => {
-		console.error("[token-tracker] postgres pool error:", err);
+		logDiagnostic("edb-token-tracker", "postgres pool error", err);
 	});
 	return pool;
 }
@@ -120,7 +121,7 @@ async function insertRow(
 			],
 		);
 	} catch (err) {
-		console.error("[token-tracker] postgres write error:", err);
+		logDiagnostic("edb-token-tracker", "postgres write error", err);
 	}
 }
 
