@@ -1,7 +1,7 @@
 {
 	"name": "@agnishc/edb-protocol",
 	"version": "0.21.1",
-	"description": "Shared versioned protocols for EDB Pi extensions",
+	"description": "Shared runtime utilities and versioned protocols for EDB Pi extensions",
 	"type": "module",
 	"license": "MIT",
 	"private": false,
@@ -10,7 +10,9 @@
 	],
 	"exports": {
 		".": "./src/index.ts",
-		"./todo-v1": "./src/todo-v1.ts"
+		"./todo-v1": "./src/todo-v1.ts",
+		"./log": "./src/log.ts",
+		"./text": "./src/text.ts"
 	},
 	"engines": {
 		"node": ">=22.19.0"
