@@ -4,15 +4,24 @@ import * as path from "node:path";
 import type { UsageSnapshot } from "./common";
 import { formatReset } from "./common";
 
+function getCodexAccountId(accessToken: string): string | undefined {
+	try {
+		const payload = JSON.parse(Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString("utf8"));
+		const accountId = payload?.["https://api.openai.com/auth"]?.chatgpt_account_id;
+		return typeof accountId === "string" && accountId.length > 0 ? accountId : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 export async function fetchCodexUsage(modelRegistry: any): Promise<UsageSnapshot> {
 	let accessToken: string | undefined;
 	let accountId: string | undefined;
 
 	try {
-		accessToken = await modelRegistry?.authStorage?.getApiKey?.("openai-codex");
-		const cred = modelRegistry?.authStorage?.get?.("openai-codex");
-		if (cred?.type === "oauth") {
-			accountId = (cred as any).accountId;
+		accessToken = await modelRegistry?.getApiKeyForProvider?.("openai-codex");
+		if (accessToken) {
+			accountId = getCodexAccountId(accessToken);
 		}
 	} catch {}
 

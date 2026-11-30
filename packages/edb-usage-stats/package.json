@@ -27,17 +27,21 @@
 	},
 	"files": [
 		"src",
+		"extensions",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"
 	],
 	"pi": {
 		"extensions": [
-			"./src/index.ts"
+			"./extensions/edb-usage-stats/index.ts"
 		]
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*",
 		"@earendil-works/pi-tui": "*"
+	},
+	"dependencies": {
+		"@agnishc/edb-protocol": "^0.21.1"
 	}
 }

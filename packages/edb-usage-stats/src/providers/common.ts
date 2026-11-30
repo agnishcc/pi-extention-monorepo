@@ -69,9 +69,7 @@ export function timeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 	return Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
 }
 
-export function stripAnsi(text: string): string {
-	return text.replace(/\x1B\[[0-9;?]*[A-Za-z]|\x1B\].*?\x07/g, "");
-}
+export { sanitizeTerminalText as stripAnsi } from "@agnishc/edb-protocol/text";
 
 export function whichSync(cmd: string): string | null {
 	try {
