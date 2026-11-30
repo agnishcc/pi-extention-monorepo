@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-context-viewer",
-	"version": "0.21.4",
+	"version": "0.21.5",
 	"description": "Pi extension: inspect the system prompt and full LLM context in scrollable overlay popups",
 	"keywords": [
 		"pi-package",
@@ -43,6 +43,6 @@
 		"@earendil-works/pi-tui": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.4"
+		"@agnishc/edb-protocol": "^0.21.5"
 	}
 }

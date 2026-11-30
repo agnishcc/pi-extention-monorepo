@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-protocol",
-	"version": "0.21.4",
+	"version": "0.21.5",
 	"description": "Shared runtime utilities and versioned protocols for EDB Pi extensions",
 	"type": "module",
 	"license": "MIT",

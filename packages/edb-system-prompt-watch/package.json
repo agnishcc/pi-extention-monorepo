@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-system-prompt-watch",
-	"version": "0.21.4",
+	"version": "0.21.5",
 	"description": "Pi extension: alert when Pi's bundled default system prompt changes",
 	"keywords": [
 		"pi-package",
@@ -44,6 +44,6 @@
 		"@earendil-works/pi-tui": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.4"
+		"@agnishc/edb-protocol": "^0.21.5"
 	}
 }
