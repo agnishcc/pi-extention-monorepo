@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- Diff bodies are sanitised: terminal control sequences in file content are stripped before they reach the viewer, so a colourised or binary file can no longer corrupt the screen or drive the terminal.
+
+### Changed
+- All git access is asynchronous. `git diff` no longer blocks the event loop, so the TUI stays responsive while the subprocess runs.
+- Repository detection moved to session start instead of extension load.
+- Opening the diff viewer computes per-file diffs concurrently instead of sequentially.
+
 ## [0.21.1] - 2026-08-06
 
 ## [0.21.0] - 2026-08-06

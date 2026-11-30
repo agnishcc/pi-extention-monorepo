@@ -333,14 +333,15 @@ export default function diffFilesExtension(pi: any): void {
 	// Bash snapshots: toolCallId → git diff snapshot taken before bash ran
 	const bashSnapshots = new Map<string, GitDiffSnapshot>();
 
-	const inGit = isGitRepo(config.cwd);
+	// Resolved once per session; git access is async so nothing blocks the TUI.
+	let inGit = false;
 
-	function updateWidget(ctx: any, theme?: any): void {
+	async function updateWidget(ctx: any, theme?: any): Promise<void> {
 		const colors = resolveColors(theme);
 
 		// Resolve change types from current git state
 		if (inGit) {
-			const currentDiff = getGitDiff(config.cwd);
+			const currentDiff = await getGitDiff(config.cwd);
 			tracker.resolveFromGitDiff(currentDiff);
 		}
 
@@ -375,7 +376,7 @@ export default function diffFilesExtension(pi: any): void {
 		}
 
 		if (event.toolName === "bash" && inGit) {
-			const snapshot = getGitDiff(config.cwd);
+			const snapshot = await getGitDiff(config.cwd);
 			bashSnapshots.set(event.toolCallId, snapshot);
 		}
 	});
@@ -389,7 +390,7 @@ export default function diffFilesExtension(pi: any): void {
 		bashSnapshots.delete(event.toolCallId);
 		if (!before) return;
 
-		const after = getGitDiff(config.cwd);
+		const after = await getGitDiff(config.cwd);
 
 		const newEntries: GitDiffSnapshot = new Map();
 		for (const [path, changeType] of after) {
@@ -457,10 +458,10 @@ export default function diffFilesExtension(pi: any): void {
 			renderFlashWidget(ctx, ctx?.theme, addedThisTurn);
 			flashTimer = setTimeout(() => {
 				flashTimer = null;
-				updateWidget(ctx, ctx?.theme);
+				void updateWidget(ctx, ctx?.theme);
 			}, 1200);
 		} else {
-			updateWidget(ctx, ctx?.theme);
+			void updateWidget(ctx, ctx?.theme);
 		}
 	});
 
@@ -469,9 +470,10 @@ export default function diffFilesExtension(pi: any): void {
 		tracker.clear();
 		bashSnapshots.clear();
 		ctx.ui.setWidget(WIDGET_KEY, undefined);
+		inGit = await isGitRepo(config.cwd);
 	});
 
-	// ── /diff-files command ─────────────────────────────────────────────────
+	// ── /diff-files command ────────────────────────────────────────────────
 	pi.registerCommand("diff-files", {
 		description: "Show all files changed in this session with inline diff viewer",
 		handler: async (_args: any, ctx: any) => {
@@ -494,9 +496,10 @@ export default function diffFilesExtension(pi: any): void {
 			// Pre-compute diffs for every tracked file before opening the panel.
 			const diffs = new Map<string, string[]>();
 			if (inGit) {
-				for (const entry of entries) {
-					diffs.set(entry.path, getFileDiff(config.cwd, entry));
-				}
+				const computed = await Promise.all(
+					entries.map(async (entry: FileEntry) => [entry.path, await getFileDiff(config.cwd, entry)] as const),
+				);
+				for (const [path, lines] of computed) diffs.set(path, lines);
 			}
 
 			await ctx.ui.custom((tui: any, theme: any, _kb: any, done: () => void) => {
