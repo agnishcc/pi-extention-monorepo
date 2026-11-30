@@ -499,9 +499,12 @@ export default function diffFilesExtension(pi: any): void {
 			for (const [path, lines] of computed) diffs.set(path, lines);
 		}
 
-		await ctx.ui.custom((tui: any, theme: any, _kb: any, done: () => void) => {
-			return new FilesViewComponent(entries, diffs, theme, () => done(), tui);
-		});
+		await ctx.ui.custom(
+			(tui: any, theme: any, _kb: any, done: () => void) => {
+				return new FilesViewComponent(entries, diffs, theme, () => done(), tui);
+			},
+			{ blocked: { kind: "question", message: "Changed files" } },
+		);
 	};
 
 	pi.registerCommand("files", {

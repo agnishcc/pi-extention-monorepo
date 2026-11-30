@@ -20,4 +20,26 @@ describe("edb-diff-files registration", () => {
 		expect(commands.get("diff-files").handler).toBe(commands.get("files").handler);
 		expect(commands.get("diff-files").description).toContain("Deprecated alias");
 	});
+
+	it("reports blocked:question while the viewer waits for input", async () => {
+		const commands = harness();
+		const captured: { options?: any; calls: number } = { calls: 0 };
+		const ctx = {
+			hasUI: true,
+			ui: {
+				custom: async (_factory: unknown, options: any) => {
+					captured.calls += 1;
+					captured.options = options;
+					return undefined;
+				},
+				notify: () => {},
+				setWidget: () => {},
+			},
+		};
+
+		await commands.get("files").handler("", ctx);
+
+		expect(captured.calls).toBe(1);
+		expect(captured.options?.blocked).toEqual({ kind: "question", message: "Changed files" });
+	});
 });

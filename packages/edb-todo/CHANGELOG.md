@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- The `/tasks → ⚙ Settings` panel reports `blocked: question` over OSC 7501 while it is open.
+
+### Changed
 - The widget refreshes on `agent_settled` instead of `agent_end`. Auto-retries, compaction retries and queued follow-ups can follow `agent_end`, so refreshing there could repaint a stale list mid-run.
 
 ## [0.21.2] - 2026-11-30

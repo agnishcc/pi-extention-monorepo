@@ -263,61 +263,64 @@ export class TodoViewComponent {
 // ── Settings panel ──────────────────────────────────────────────────────────────
 
 export async function openTodoSettings(ui: any, cfg: TodoConfig, cwd: string, clearDelayTurns: number): Promise<void> {
-	await ui.custom((_tui: any, theme: any, _kb: any, done: (r: undefined) => void) => {
-		const items: SettingItem[] = [
-			{
-				id: "taskScope",
-				label: "Task storage",
-				description:
-					"memory: tasks live only in memory, lost when session ends. " +
-					"session: persisted per session (tasks-<sessionId>.json), survives resume. " +
-					"project: shared across all sessions (tasks.json). " +
-					"Takes effect on next session start.",
-				currentValue: cfg.taskScope ?? "session",
-				values: ["memory", "session", "project"],
-			},
-			{
-				id: "autoClearCompleted",
-				label: "Auto-clear completed tasks",
-				description:
-					"never: completed tasks stay visible until manually cleared. " +
-					"on_list_complete: cleared automatically after all tasks are done. " +
-					"on_task_complete: each task cleared shortly after it completes. " +
-					`Clearing lags ~${clearDelayTurns} turns.`,
-				currentValue: cfg.autoClearCompleted ?? "on_list_complete",
-				values: ["never", "on_list_complete", "on_task_complete"],
-			},
-		];
+	await ui.custom(
+		(_tui: any, theme: any, _kb: any, done: (r: undefined) => void) => {
+			const items: SettingItem[] = [
+				{
+					id: "taskScope",
+					label: "Task storage",
+					description:
+						"memory: tasks live only in memory, lost when session ends. " +
+						"session: persisted per session (tasks-<sessionId>.json), survives resume. " +
+						"project: shared across all sessions (tasks.json). " +
+						"Takes effect on next session start.",
+					currentValue: cfg.taskScope ?? "session",
+					values: ["memory", "session", "project"],
+				},
+				{
+					id: "autoClearCompleted",
+					label: "Auto-clear completed tasks",
+					description:
+						"never: completed tasks stay visible until manually cleared. " +
+						"on_list_complete: cleared automatically after all tasks are done. " +
+						"on_task_complete: each task cleared shortly after it completes. " +
+						`Clearing lags ~${clearDelayTurns} turns.`,
+					currentValue: cfg.autoClearCompleted ?? "on_list_complete",
+					values: ["never", "on_list_complete", "on_task_complete"],
+				},
+			];
 
-		const list = new SettingsList(
-			items,
-			10,
-			getSettingsListTheme(),
-			(id, newValue) => {
-				if (id === "taskScope") {
-					cfg.taskScope = newValue as TodoConfig["taskScope"];
-					saveTodoConfig(cwd, cfg);
-				}
-				if (id === "autoClearCompleted") {
-					cfg.autoClearCompleted = newValue as TodoConfig["autoClearCompleted"];
-					saveTodoConfig(cwd, cfg);
-				}
-			},
-			() => done(undefined),
-		);
+			const list = new SettingsList(
+				items,
+				10,
+				getSettingsListTheme(),
+				(id, newValue) => {
+					if (id === "taskScope") {
+						cfg.taskScope = newValue as TodoConfig["taskScope"];
+						saveTodoConfig(cwd, cfg);
+					}
+					if (id === "autoClearCompleted") {
+						cfg.autoClearCompleted = newValue as TodoConfig["autoClearCompleted"];
+						saveTodoConfig(cwd, cfg);
+					}
+				},
+				() => done(undefined),
+			);
 
-		class SettingsPanel extends Container {
-			handleInput(data: string) {
-				list.handleInput(data);
+			class SettingsPanel extends Container {
+				handleInput(data: string) {
+					list.handleInput(data);
+				}
 			}
-		}
 
-		const root = new SettingsPanel();
-		root.addChild(new Text(theme.bold(theme.fg("accent", "⚙  Todo Settings")), 0, 0));
-		root.addChild(new Spacer(1));
-		root.addChild(list);
-		return root;
-	});
+			const root = new SettingsPanel();
+			root.addChild(new Text(theme.bold(theme.fg("accent", "⚙  Todo Settings")), 0, 0));
+			root.addChild(new Spacer(1));
+			root.addChild(list);
+			return root;
+		},
+		{ blocked: { kind: "question", message: "Todo settings" } },
+	);
 }
 
 // ── /todos detailed task viewer (select-based) ─────────────────────────────────

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- The `/files` viewer reports `blocked: question` over OSC 7501 while it is open.
+
 ## [0.21.2] - 2026-11-30
 
 ### Changed
