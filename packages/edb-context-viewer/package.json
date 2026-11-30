@@ -40,5 +40,8 @@
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*",
 		"@earendil-works/pi-tui": "*"
+	},
+	"dependencies": {
+		"@agnishc/edb-protocol": "^0.21.1"
 	}
 }

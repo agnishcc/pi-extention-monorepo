@@ -26,7 +26,7 @@ import {
 import { ScrollableTabContent } from "./scrollable-tab-content.js";
 import { type ContextTokenBreakdown, StatsTabContent } from "./stats-tab-content.js";
 import { TabbedOverlay } from "./tabbed-overlay.js";
-import { formatTokens } from "./utils.js";
+import { formatTokens, sanitizeDisplayText } from "./utils.js";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -318,7 +318,9 @@ export default function contextViewerExtension(pi: ExtensionAPI): void {
 			if (!ctx.hasUI) return;
 
 			// ── Gather data ─────────────────────────────────────────────────────
-			const systemPrompt = ctx.getSystemPrompt() ?? "";
+			// Every string below is replayed into the TUI, so strips terminal control
+			// sequences before anything is styled, measured, or copied.
+			const systemPrompt = sanitizeDisplayText(ctx.getSystemPrompt() ?? "");
 			const usage = ctx.getContextUsage();
 
 			const allTools = pi.getAllTools();
@@ -329,8 +331,8 @@ export default function contextViewerExtension(pi: ExtensionAPI): void {
 			const context = buildSessionContext(ctx.sessionManager.getEntries(), ctx.sessionManager.getLeafId());
 
 			const breakdown = buildTokenBreakdown(systemPrompt, activeToolDefs, branch, usage);
-			const toolsText = buildToolsText(activeToolDefs);
-			const fullText = buildTotalContextText(systemPrompt, context, usage, ctx.model);
+			const toolsText = sanitizeDisplayText(buildToolsText(activeToolDefs));
+			const fullText = sanitizeDisplayText(buildTotalContextText(systemPrompt, context, usage, ctx.model));
 
 			// ── Subtitle ────────────────────────────────────────────────────────
 			const subtitle =
@@ -349,7 +351,7 @@ export default function contextViewerExtension(pi: ExtensionAPI): void {
 				} else {
 					messagesLines.push("(no messages yet)");
 				}
-				const messagesText = messagesLines.join("\n");
+				const messagesText = sanitizeDisplayText(messagesLines.join("\n"));
 
 				const modelName = ctx.model?.id ?? (ctx.model as any)?.modelId ?? "unknown model";
 
