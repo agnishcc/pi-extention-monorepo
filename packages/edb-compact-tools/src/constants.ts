@@ -4,7 +4,6 @@ export const MAX_EXPANDED_LINES = 4000;
 export const MAX_LINE_CHARS = 120;
 
 // ── Patch markers (prevent double-patching) ──────────────────────
-export const TOOL_EXECUTION_PATCH_SYMBOL = Symbol.for("edb-compact-tools.tool-execution-patch");
 export const USER_MESSAGE_PATCH_SYMBOL = Symbol.for("edb-compact-tools.user-message-patch");
 export const ASSISTANT_MESSAGE_PATCH_SYMBOL = Symbol.for("edb-compact-tools.assistant-message-patch");
 export const USER_MESSAGE_MARKER_SYMBOL = Symbol.for("edb-compact-tools.user-message-marker");

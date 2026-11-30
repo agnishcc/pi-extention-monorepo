@@ -1,120 +1,115 @@
-import { initTheme, ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
-import { afterEach, describe, expect, it } from "vitest";
+import { initTheme } from "@earendil-works/pi-coding-agent";
+import { describe, expect, it } from "vitest";
 import compactTools from "./index.js";
+import { resetBuiltinNamesForTests, shouldStyleTool } from "./patches.js";
 import { sanitizeToolOutput } from "./text.js";
+import type { CompactTheme } from "./types.js";
 
 initTheme("dark");
 
-const ui = { requestRender() {} } as any;
+// ── Harness ──────────────────────────────────────────────────────
+//
+// The tool surface is claimed through the native registerToolRenderer resolver,
+// so tests drive the resolver directly instead of inspecting prototypes.
+
+type Resolver = (
+	toolName: string,
+	next: () => { renderShell?: "default" | "self" } | undefined,
+) => { renderShell?: "default" | "self"; renderCall: any; renderResult: any } | undefined;
+
+const theme: CompactTheme = {
+	fg: (_color: any, text: string) => text,
+	bg: (_color: any, text: string) => text,
+	bold: (text: string) => text,
+};
 
 const builtinTools = ["read", "bash", "edit", "write", "grep", "find", "ls"].map((name) => ({
 	name,
 	sourceInfo: { source: "builtin", path: `builtin:${name}` },
 }));
 
-function install(tools: any[] = builtinTools) {
+function harness(tools: any[] = builtinTools) {
+	let resolver: Resolver | undefined;
 	const events = new Map<string, Array<(...args: unknown[]) => void>>();
-	compactTools({
+	const pi = {
 		on(name: string, handler: (...args: unknown[]) => void) {
 			const list = events.get(name) ?? [];
 			list.push(handler);
 			events.set(name, list);
 		},
 		getAllTools: () => tools,
-	} as any);
-	return (name: string, ...args: unknown[]) => {
-		for (const handler of events.get(name) ?? []) handler(...args);
+		registerToolRenderer(candidate: Resolver) {
+			resolver = candidate;
+		},
+	} as any;
+
+	const test = {
+		pi,
+		tools,
+		resolve(toolName: string, downstream?: { renderShell?: "default" | "self" }) {
+			if (!resolver) throw new Error("resolver was not registered");
+			return resolver(toolName, () => downstream);
+		},
+		emit(name: string, ...args: unknown[]) {
+			for (const handler of events.get(name) ?? []) handler(...args);
+		},
 	};
+	compactTools(pi);
+	return test;
 }
 
-function renderTool(name: string, toolDefinition?: any): string {
-	const component = new ToolExecutionComponent(name, `call-${name}`, {}, {}, toolDefinition, ui, process.cwd());
-	component.updateResult({ content: [{ type: "text", text: "one\ntwo" }] } as any, false);
-	return component.render(80).join("\n");
+function renderFor(toolName: string, result: any = { content: [{ type: "text", text: "one\ntwo" }] }): string {
+	const entry = harness().resolve(toolName);
+	if (!entry) throw new Error("expected the tool to be styled");
+	const context = { args: {}, toolCallId: `call-${toolName}`, isError: false, invalidate: () => {} };
+	return entry.renderResult(result, { expanded: false, isPartial: false }, theme, context).render(80).join("\n");
 }
 
-const cleanups: Array<() => void> = [];
+describe("tool renderer resolver", () => {
+	it("claims Pi's render shell for built-in tools", () => {
+		const entry = harness().resolve("read");
+		expect(entry?.renderShell).toBe("self");
+	});
 
-afterEach(() => {
-	while (cleanups.length > 0) cleanups.pop()?.();
-});
+	it("restyles edit even though Pi's definition declares renderShell: self", () => {
+		const entry = harness().resolve("edit", { renderShell: "self" });
+		expect(entry?.renderShell).toBe("self");
+		expect(renderFor("edit")).toContain("● ");
+	});
 
-describe("tool renderer patch", () => {
-	it("restyles built-in tools without re-registering them", () => {
-		const emit = install();
-		cleanups.push(() => emit("session_shutdown"));
-		const rendered = renderTool("read");
+	it("leaves extension tools that bring their own shell alone", () => {
+		expect(harness().resolve("custom_card", { renderShell: "self" })).toBeUndefined();
+	});
+
+	it("styles extension tools that do not declare a shell", () => {
+		expect(harness().resolve("custom_tool", { renderShell: "default" })).toBeDefined();
+	});
+
+	it("styles everything while the registry is unknown", () => {
+		resetBuiltinNamesForTests();
+		expect(shouldStyleTool("custom_card", { renderShell: "self" })).toBe(true);
+	});
+
+	it("renders the compact row and status line", () => {
+		const rendered = renderFor("read");
 		expect(rendered).toContain("● ");
 		expect(rendered).toContain("└─");
 	});
 
-	it("restyles edit, whose built-in definition declares renderShell: self", () => {
-		const emit = install();
-		cleanups.push(() => emit("session_shutdown"));
-		// Pi's built-in edit tool ships its own diff UI and sets renderShell: "self".
-		// Only an extension-supplied definition may opt out of restyling.
-		const rendered = renderTool("edit");
-		expect(rendered).toContain("● ");
-		expect(rendered).toContain("└─");
+	it("refuses to render for a tool it does not style", () => {
+		expect(harness().resolve("custom_card", { renderShell: "self" })).toBeUndefined();
 	});
 
-	it("restyles edit on the 1.3 component shape (no builtInToolDefinition field)", () => {
-		const emit = install();
-		cleanups.push(() => emit("session_shutdown"));
-		emit("session_start", {}, { hasUI: false });
-		// SDK 1.3 dropped builtInToolDefinition: the component keeps a single
-		// toolDefinition handed in by the session registry, and for a built-in that
-		// object carries renderShell: "self".
-		const editDefinition = { name: "edit", label: "edit", description: "", parameters: {}, renderShell: "self" };
-		const rendered = renderTool("edit", editDefinition);
-		expect(rendered).toContain("● ");
-		expect(rendered).toContain("└─");
-	});
-
-	it("restyles edit when Pi passes its definition through toolDefinition", () => {
-		const emit = install();
-		cleanups.push(() => emit("session_shutdown"));
-		// Interactive mode hands the session registry's definition in as
-		// `toolDefinition` (interactive-mode.js: `new ToolExecutionComponent(...,
-		// this.getRegisteredToolDefinition(name), ...)`), and for a built-in that
-		// object is the built-in definition with renderShell: "self".
-		const editDefinition = { name: "edit", label: "edit", description: "", parameters: {}, renderShell: "self" };
-		const rendered = renderTool("edit", editDefinition);
-		expect(rendered).toContain("● ");
-		expect(rendered).toContain("└─");
-	});
-
-	it("leaves tools that declare their own render shell alone", () => {
-		const emit = install();
-		cleanups.push(() => emit("session_shutdown"));
-		const definition = {
-			name: "custom_card",
-			label: "custom",
-			description: "",
-			parameters: {},
-			renderShell: "self",
-			renderCall: () => ({ render: () => ["ORIGINAL"], invalidate() {} }),
-			execute: async () => ({ content: [] }),
-		};
-		const rendered = renderTool("custom_card", definition);
-		expect(rendered).toContain("ORIGINAL");
-		expect(rendered).not.toContain("● ");
-	});
-
-	it("restores the original renderers on shutdown", () => {
-		const emit = install();
-		const prototype = ToolExecutionComponent.prototype as any;
-		const installed = prototype.getCallRenderer;
-		emit("session_shutdown");
-		expect(prototype.getCallRenderer).not.toBe(installed);
-	});
-
-	it("re-installs cleanly after shutdown", () => {
-		const first = install();
-		first("session_shutdown");
-		const second = install();
-		cleanups.push(() => second("session_shutdown"));
-		expect(renderTool("bash")).toContain("● ");
+	it("learns the built-in set again on session_start", () => {
+		resetBuiltinNamesForTests();
+		const tools: any[] = [];
+		const test = harness(tools);
+		// Empty registry -> unknown -> styles everything.
+		expect(test.resolve("mystery", { renderShell: "self" })).toBeDefined();
+		tools.push(...builtinTools);
+		test.emit("session_start", {}, { hasUI: false, ui: {} });
+		expect(test.resolve("mystery", { renderShell: "self" })).toBeUndefined();
+		expect(test.resolve("edit", { renderShell: "self" })).toBeDefined();
 	});
 });
 

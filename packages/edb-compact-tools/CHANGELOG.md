@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+- Tool rendering is claimed through Pi's native `registerToolRenderer` resolver instead of patching
+  `ToolExecutionComponent.prototype`. Returning `renderShell: "self"` is what removes Pi's Box
+  framing, so `hasRendererDefinition`/`getRenderShell`/`getCallRenderer`/`getResultRenderer` patches
+  and their `globalThis` chaining slot are gone. Built-in detection now comes from
+  `pi.getAllTools()`/`sourceInfo`, so `edit` is still restyled while another extension's own card is
+  left alone.
+
+### Note
+- User-message framing and assistant `●`/`✻` paragraphs have no native equivalent and remain
+  component patches (`UserMessageComponent.render`, `AssistantMessageComponent.updateContent`).
+
 ## [0.21.2] - 2026-11-30
 
 ### Fixed
