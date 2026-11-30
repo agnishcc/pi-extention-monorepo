@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { Model } from "@earendil-works/pi-ai/compat";
 import {
 	createAgentSession,
@@ -147,8 +148,9 @@ export class SessionFactory {
 		if (definition?.extensions?.length) {
 			const { paths, unresolved } = await resolveExtensionPaths(definition.extensions, agent.cwd, getAgentDir());
 			for (const name of unresolved) {
-				console.error(
-					`[edb-subagents-v2] Could not resolve extension "${name}" for agent ${agent.id} (${agent.type}): not installed via pi and not found in extension directories`,
+				logDiagnostic(
+					"edb-subagents-v2",
+					`Could not resolve extension "${name}" for agent ${agent.id} (${agent.type}): not installed via pi and not found in extension directories`,
 				);
 			}
 			if (paths.length) {
@@ -158,8 +160,10 @@ export class SessionFactory {
 					join(agent.cwd, ".pi", ".no-global-extensions"),
 				);
 				for (const error of extensionsResult.errors) {
-					console.error(
-						`[edb-subagents-v2] Failed to load extension for agent ${agent.id} (${agent.type}): ${error.path}: ${error.error}`,
+					logDiagnostic(
+						"edb-subagents-v2",
+						`Failed to load extension for agent ${agent.id} (${agent.type})`,
+						`${error.path}: ${error.error}`,
 					);
 				}
 			}

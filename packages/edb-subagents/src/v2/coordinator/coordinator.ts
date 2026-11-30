@@ -1,4 +1,5 @@
 import type { TodoMethod, TodoParams } from "@agnishc/edb-protocol";
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { DiagnosticLog } from "../diagnostics/diagnostic-log.js";
 import { LimitExceededError, TodoUnavailableError } from "../errors.js";
@@ -997,7 +998,7 @@ export class Coordinator {
 		const delay = Math.max(0, Date.parse(question.expiresAt) - Date.now());
 		const timer = setTimeout(() => {
 			void this.expireQuestion(question.id).catch((error) => {
-				console.error(`[edb-subagents-v2] Failed to expire question ${question.id}:`, error);
+				logDiagnostic("edb-subagents-v2", `Failed to expire question ${question.id}`, error);
 			});
 		}, delay);
 		timer.unref?.();

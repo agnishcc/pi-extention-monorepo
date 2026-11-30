@@ -1,3 +1,4 @@
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { OperationId, OutboxOperation } from "../types.js";
 
 export type OutboxDelivery = (operation: OutboxOperation) => Promise<void>;
@@ -37,7 +38,7 @@ export class DurableOutbox {
 		this.timer = setTimeout(() => {
 			this.timer = undefined;
 			void this.process().catch((error) => {
-				console.error("[edb-subagents-v2] Outbox processing failed:", error);
+				logDiagnostic("edb-subagents-v2", "Outbox processing failed", error);
 				this.schedule(250);
 			});
 		}, delayMs);

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Internal failures (outbox, run queue, question expiry, runtime eviction, extension loading, malformed settings, diagnostics writes) are reported through `logDiagnostic` instead of `console.error`/`console.warn`, so they can no longer smear text across the live transcript.
+
 ## [0.21.1] - 2026-08-06
 
 ### Fixed

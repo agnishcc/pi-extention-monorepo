@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 export interface SubagentsV2Settings {
@@ -55,7 +56,7 @@ function read(path: string): Partial<SubagentsV2Settings> {
 		}
 		return result;
 	} catch (error) {
-		console.warn(`[edb-subagents-v2] Ignoring malformed settings at ${path}: ${String(error)}`);
+		logDiagnostic("edb-subagents-v2", `Ignoring malformed settings at ${path}`, error);
 		return {};
 	}
 }

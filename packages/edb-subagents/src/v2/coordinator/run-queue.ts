@@ -1,3 +1,4 @@
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { AgentId, RunId } from "../types.js";
 
 interface QueueItem {
@@ -73,7 +74,7 @@ export class RunQueue {
 			void item
 				.run()
 				.catch((error) => {
-					console.error(`[edb-subagents-v2] Queued run ${item.runId} failed:`, error);
+					logDiagnostic("edb-subagents-v2", `Queued run ${item.runId} failed`, error);
 				})
 				.finally(() => {
 					this.active--;

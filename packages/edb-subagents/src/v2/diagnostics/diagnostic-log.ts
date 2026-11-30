@@ -1,5 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import { createId } from "../coordinator/agent-registry.js";
 import type { DiagnosticEvent } from "../types.js";
 
@@ -29,7 +30,7 @@ export class DiagnosticLog {
 				await appendFile(join(this.directory, "events.jsonl"), `${JSON.stringify(complete)}\n`, "utf8");
 			})
 			.catch((error) => {
-				console.error("[edb-subagents-v2] Failed to write diagnostics:", error);
+				logDiagnostic("edb-subagents-v2", "Failed to write diagnostics", error);
 			});
 		return this.writeChain;
 	}

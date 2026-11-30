@@ -1,3 +1,4 @@
+import { logDiagnostic } from "@agnishc/edb-protocol/log";
 import type { AgentId, AgentRecord, AgentRuntime, RuntimeFactory } from "../types.js";
 
 interface Entry {
@@ -17,7 +18,7 @@ export class RuntimePool {
 		this.timer = setInterval(
 			() => {
 				void this.evictIdle().catch((error) => {
-					console.error("[edb-subagents-v2] Runtime eviction failed:", error);
+					logDiagnostic("edb-subagents-v2", "Runtime eviction failed", error);
 				});
 			},
 			Math.min(idleEvictionMs, 60_000),
