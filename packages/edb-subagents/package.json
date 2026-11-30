@@ -36,7 +36,8 @@
 	"pi": {
 		"extensions": [
 			"./src/index.ts"
-		]
+		],
+		"changelogPath": "./CHANGELOG.md"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-agent-core": "*",

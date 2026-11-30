@@ -60,6 +60,20 @@ export default function askUserExtension(pi: ExtensionAPI): void {
 				};
 			}
 
+			// ctx.ui.custom() degrades to `undefined` outside the TUI, which would turn into a
+			// "cancelled" result with no way to answer. Fail loudly instead.
+			if (ctx.mode !== "tui") {
+				return {
+					content: [
+						{
+							type: "text",
+							text: `Error: ask_user needs the TUI; it cannot show prompts in ${ctx.mode} mode.`,
+						},
+					],
+					details: { questions: [], answers: [], cancelled: true } satisfies AskResult,
+				};
+			}
+
 			if (params.questions.length === 0) {
 				return {
 					content: [{ type: "text", text: "Error: No questions provided." }],

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- `/files` lists tracked files instead of opening the viewer outside the TUI, where `ctx.ui.custom()` degrades to `undefined` and the command did nothing.
+
 ### Changed
 - The `/files` viewer reports `blocked: question` over OSC 7501 while it is open.
 

@@ -28,6 +28,7 @@ function uiCtx(result: any = { questions: [], answers: [], cancelled: false }) {
 	const captured: { options?: CustomOptions; calls: number } = { calls: 0 };
 	const ctx = {
 		hasUI: true,
+		mode: "tui",
 		ui: {
 			custom: async (_factory: unknown, options: CustomOptions) => {
 				captured.calls += 1;
@@ -117,6 +118,18 @@ describe("ask_user guards", () => {
 		expect(captured.calls).toBe(0);
 		expect(result.details.cancelled).toBe(true);
 		expect(result.content[0].text).toContain("requires an interactive terminal");
+	});
+
+	it("refuses to open the UI outside TUI mode", async () => {
+		const tool = harness();
+		const { ctx, captured } = uiCtx();
+		ctx.mode = "rpc";
+
+		const result = await tool.execute("call-8", singleTextQuestion, undefined, undefined, ctx);
+
+		expect(captured.calls).toBe(0);
+		expect(result.details.cancelled).toBe(true);
+		expect(result.content[0].text).toContain("rpc mode");
 	});
 
 	it("rejects a choice question with no options before opening the UI", async () => {

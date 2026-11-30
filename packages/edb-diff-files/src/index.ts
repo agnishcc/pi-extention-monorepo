@@ -477,7 +477,9 @@ export default function diffFilesExtension(pi: any): void {
 	const openFilesViewer = async (_args: any, ctx: any) => {
 		const entries = tracker.getEntries();
 
-		if (!ctx.hasUI) {
+		// ctx.ui.custom() degrades to `undefined` outside the TUI, so list the files instead
+		// of opening a viewer that can never appear.
+		if (!ctx.hasUI || ctx.mode !== "tui") {
 			if (entries.length === 0) {
 				ctx.ui.notify("No files changed yet.", "info");
 				return;

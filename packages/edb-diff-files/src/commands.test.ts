@@ -26,6 +26,7 @@ describe("edb-diff-files registration", () => {
 		const captured: { options?: any; calls: number } = { calls: 0 };
 		const ctx = {
 			hasUI: true,
+			mode: "tui",
 			ui: {
 				custom: async (_factory: unknown, options: any) => {
 					captured.calls += 1;
@@ -41,5 +42,28 @@ describe("edb-diff-files registration", () => {
 
 		expect(captured.calls).toBe(1);
 		expect(captured.options?.blocked).toEqual({ kind: "question", message: "Changed files" });
+	});
+
+	it("lists files instead of opening the viewer outside TUI mode", async () => {
+		const commands = harness();
+		const captured: { options?: any; calls: number; notices: string[] } = { calls: 0, notices: [] };
+		const ctx = {
+			hasUI: true,
+			mode: "rpc",
+			ui: {
+				custom: async (_factory: unknown, options: any) => {
+					captured.calls += 1;
+					captured.options = options;
+					return undefined;
+				},
+				notify: (message: string) => captured.notices.push(message),
+				setWidget: () => {},
+			},
+		};
+
+		await commands.get("files").handler("", ctx);
+
+		expect(captured.calls).toBe(0);
+		expect(captured.notices.join("\n")).toContain("No files changed yet.");
 	});
 });
