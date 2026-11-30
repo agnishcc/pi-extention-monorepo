@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+- The working indicator is driven by a single ticker. Shimmer, verb rotation, elapsed time, and tool-label rotation used to run on four independent intervals repainting the same line.
+
+### Changed
+- Footer numbers are derived once per session mutation instead of once per repaint. Token totals, the thinking level, and the active agent mode used to walk the whole session three times per frame; the footer now repaints in constant time regardless of session length.
+
+### Fixed
+- Git status is read asynchronously. A synchronous `git status` on the repaint path stalled every frame behind a subprocess.
+
 ## [0.21.1] - 2026-08-06
 
 ## [0.21.0] - 2026-08-06

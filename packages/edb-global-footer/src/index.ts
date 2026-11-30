@@ -14,6 +14,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createFooterRenderer } from "./footer";
 import { readGitStatus } from "./git";
 import { hasNerdFonts } from "./icons";
+import { FooterState } from "./state";
 import { TpsCalculator } from "./tps";
 import type { GitStatus } from "./types";
 import { installWorkingIndicator } from "./workingIndicator";
@@ -28,15 +29,30 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 
 	// TPS calculator for live throughput
 	const tpsCalculator = new TpsCalculator();
+	// Derived footer numbers, recomputed once per session mutation.
+	const footerState = new FooterState();
+	let latestCtx: any = null;
 
 	const requestRender = () => tuiRef?.requestRender();
+	let gitRefreshInFlight = false;
 	const refreshGit = () => {
-		gitStatus = readGitStatus(currentCwd);
+		if (gitRefreshInFlight) return;
+		gitRefreshInFlight = true;
+		void readGitStatus(currentCwd)
+			.then((next) => {
+				gitStatus = next;
+				requestRender();
+			})
+			.finally(() => {
+				gitRefreshInFlight = false;
+			});
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
 		if (!ctx.hasUI) return;
 		currentCwd = ctx.cwd;
+		latestCtx = ctx;
+		footerState.invalidate();
 		refreshGit();
 
 		ctx.ui.setFooter((tui, theme, footerData) => {
@@ -48,6 +64,7 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 				requestRender,
 				hasNerdFonts(),
 				() => tpsCalculator.getState(),
+				() => footerState.refresh(latestCtx),
 			)(tui, theme, footerData);
 
 			return {
@@ -63,18 +80,24 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 
 	pi.on("turn_end", async (_event, ctx) => {
 		currentCwd = ctx.cwd;
+		latestCtx = ctx;
+		footerState.invalidate();
 		refreshGit();
 		requestRender();
 	});
 
 	pi.on("model_select", async (_event, ctx) => {
 		currentCwd = ctx.cwd;
+		latestCtx = ctx;
+		footerState.invalidate();
 		requestRender();
 	});
 
 	// ── TPS tracking during streaming ─────────────────────────────────────────
 
-	pi.on("turn_start", () => {
+	pi.on("turn_start", (_event, ctx) => {
+		if (ctx) latestCtx = ctx;
+		footerState.invalidate();
 		tpsCalculator.resetForTurn();
 	});
 
@@ -85,7 +108,10 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 		requestRender();
 	});
 
-	pi.on("message_end", (event) => {
+	pi.on("message_end", (event, ctx) => {
+		if (ctx) latestCtx = ctx;
+		// Usage is finalised in place, so the message count alone will not detect it.
+		footerState.invalidate();
 		if (!tuiRef) return;
 		if (event.message.role !== "assistant") return;
 		tpsCalculator.onMessageEnd(event.message);

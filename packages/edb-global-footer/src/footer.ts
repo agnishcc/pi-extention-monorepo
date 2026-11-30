@@ -1,14 +1,7 @@
-import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import {
-	formatThinkingLabel,
-	formatTokens,
-	getThinkingLevel,
-	renderFooterLine,
-	sanitizeStatusText,
-	shortenPath,
-} from "./format";
+import { formatThinkingLabel, formatTokens, renderFooterLine, sanitizeStatusText, shortenPath } from "./format";
 import { iconCacheRead, iconCacheWrite, iconGit, iconThink, withIcon } from "./icons";
+import type { FooterSnapshot } from "./state";
 import { formatTps } from "./tps";
 import type { GitStatus } from "./types";
 
@@ -20,26 +13,6 @@ import type { GitStatus } from "./types";
 const STATUS_KEY_BLACKLIST = new Set<string>(["extmgr", "sm"]);
 
 // ── Agent mode helper ─────────────────────────────────────────────────────────
-
-const AGENT_MODE_ENTRY_TYPE = "agent-mode:active";
-
-function getActiveAgentMode(entries: any[]): string | null {
-	// Scan from most recent to oldest
-	for (let i = entries.length - 1; i >= 0; i--) {
-		const entry = entries[i];
-		if (entry.type === "custom" && entry.customType === AGENT_MODE_ENTRY_TYPE) {
-			const mode = entry.data?.mode;
-			if (mode === null) {
-				// Clear marker — stop scanning, return no mode
-				return null;
-			}
-			if (typeof mode === "string" && mode.length > 0) {
-				return mode;
-			}
-		}
-	}
-	return null;
-}
 
 // ── Live state types ───────────────────────────────────────────────────────────
 
@@ -125,6 +98,7 @@ export function createFooterRenderer(
 	requestRender: () => void,
 	hasNerdFonts: boolean,
 	getTpsState: () => TpsState,
+	getSnapshot: () => FooterSnapshot,
 ) {
 	return (_tui: any, theme: any, footerData: any) => {
 		const unsub = footerData.onBranchChange(() => {
@@ -209,27 +183,16 @@ export function createFooterRenderer(
 
 				// ── Line 2: token stats · tps · model ────────────────────────
 
-				// Aggregate token stats from all persisted entries
-				let totalInput = 0;
-				let totalOutput = 0;
-				let totalCacheRead = 0;
-				let totalCacheWrite = 0;
-				let totalCost = 0;
-				let latestCacheHitRate: number | undefined;
-
-				for (const entry of ctx.sessionManager.getEntries()) {
-					if (entry.type === "message" && entry.message.role === "assistant") {
-						const msg = entry.message as AssistantMessage;
-						if (msg.stopReason === "error" || msg.stopReason === "aborted") continue;
-						totalInput += msg.usage.input;
-						totalOutput += msg.usage.output;
-						totalCacheRead += msg.usage.cacheRead;
-						totalCacheWrite += msg.usage.cacheWrite;
-						totalCost += msg.usage.cost.total;
-						const promptTokens = msg.usage.input + msg.usage.cacheRead + msg.usage.cacheWrite;
-						latestCacheHitRate = promptTokens > 0 ? (msg.usage.cacheRead / promptTokens) * 100 : undefined;
-					}
-				}
+				// Derived once per session mutation, not once per repaint.
+				const snapshot = getSnapshot();
+				const {
+					input: totalInput,
+					output: totalOutput,
+					cacheRead: totalCacheRead,
+					cacheWrite: totalCacheWrite,
+					cost: totalCost,
+					cacheHitRate: latestCacheHitRate,
+				} = snapshot;
 
 				// Build three groups separated by pipes
 				// Group 1: ↑input ↓output
@@ -297,7 +260,7 @@ export function createFooterRenderer(
 					}
 					let modelText = theme.bold(model.id || "unknown");
 					if (model.reasoning) {
-						const thinkingLevel = getThinkingLevel(ctx);
+						const thinkingLevel = snapshot.thinkingLevel;
 						const thinking = formatThinkingLabel(thinkingLevel);
 						if (thinking) {
 							const thinkLabel = hasNerdFonts ? withIcon(iconThink, thinking) : thinking;
@@ -337,7 +300,7 @@ export function createFooterRenderer(
 					}
 
 					// Append active agent mode after thinking label
-					const agentMode = getActiveAgentMode(ctx.sessionManager.getEntries());
+					const agentMode = snapshot.agentMode;
 					if (agentMode) {
 						modelText += `${sep}${theme.fg("muted", `◈ ${agentMode}`)}`;
 					}

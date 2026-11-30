@@ -1,4 +1,3 @@
-import { buildSessionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { ThinkingLevel } from "./types";
 
@@ -16,16 +15,6 @@ export function shortenPath(cwd: string): string {
 	const home = process.env.HOME || process.env.USERPROFILE;
 	if (home && cwd.startsWith(home)) return `~${cwd.slice(home.length)}`;
 	return cwd;
-}
-
-export function getThinkingLevel(ctx: {
-	sessionManager: {
-		getEntries(): unknown[];
-		getLeafId(): string | null;
-	};
-}): ThinkingLevel {
-	const context = buildSessionContext(ctx.sessionManager.getEntries() as any, ctx.sessionManager.getLeafId());
-	return (context.thinkingLevel || "off") as ThinkingLevel;
 }
 
 export function formatThinkingLabel(level: ThinkingLevel): string {

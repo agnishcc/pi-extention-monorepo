@@ -16,12 +16,16 @@
  *   - Completion verb (past-tense) + total time, shown for 3s then cleared
  */
 
+import { stripAnsi } from "@agnishc/edb-protocol/text";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 // ── Spinner frames (Claude Code style) ────────────────────────────────────────
 
 const SPINNER_FRAMES = ["·", "✢", "✳", "✶", "✻", "✽"] as const;
 const SPINNER_INTERVAL_MS = 150;
+/** Cadence of the slower rotations, expressed in ticker ticks. */
+const VERB_EVERY_TICKS = Math.max(1, Math.round(2000 / SPINNER_INTERVAL_MS));
+const TOOL_LABEL_EVERY_TICKS = VERB_EVERY_TICKS;
 
 // ── Verbs ─────────────────────────────────────────────────────────────────────
 
@@ -455,10 +459,6 @@ function formatElapsed(ms: number): string {
 	return `${seconds}s`;
 }
 
-function stripAnsi(text: string): string {
-	return text.replace(/\x1b\[[0-9;]*m/g, "");
-}
-
 function isCompletionLine(line: string): boolean {
 	return /^✓ · .+ · \d/.test(stripAnsi(line).trim());
 }
@@ -543,10 +543,11 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 	let ctx: ExtensionContext | null = null;
 	let isActive = false;
 
-	// Timers
-	let spinnerTimer: ReturnType<typeof setInterval> | null = null;
-	let verbTimer: ReturnType<typeof setInterval> | null = null;
-	let tickTimer: ReturnType<typeof setInterval> | null = null;
+	// Timers. One ticker drives the shimmer, the verb rotation, the elapsed timer,
+	// and the tool-label rotation: four independent intervals used to repaint the
+	// same working line at four different cadences.
+	let ticker: ReturnType<typeof setInterval> | null = null;
+	let tick = 0;
 	let completionTimer: ReturnType<typeof setTimeout> | null = null;
 
 	// State
@@ -556,7 +557,6 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 	let elapsedMs = 0;
 	let toolSuffix: string | undefined;
 	const activeTools = new Map<string, string>(); // toolCallId -> toolName
-	let toolLabelTimer: ReturnType<typeof setInterval> | null = null;
 
 	// Shimmer colors (resolved once per session from theme)
 	let accentHex: string | null = null;
@@ -607,41 +607,25 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 	// ── Timer management ──────────────────────────────────────────────────────
 
 	function startTimers(): void {
-		// Shimmer: 150ms
-		spinnerTimer = setInterval(() => {
-			shimmerFrame++;
-			render();
-		}, SPINNER_INTERVAL_MS);
-
-		// Verb rotation: 2s
-		verbTimer = setInterval(() => {
-			currentVerb = randomItem(VERBS);
-			render();
-		}, 2000);
-
-		// Elapsed tick: 1s
-		tickTimer = setInterval(() => {
+		if (ticker) return;
+		ticker = setInterval(() => {
+			if (!isActive) return;
+			tick++;
+			shimmerFrame = tick;
+			if (tick % VERB_EVERY_TICKS === 0) currentVerb = randomItem(VERBS);
+			if (tick % TOOL_LABEL_EVERY_TICKS === 0) {
+				const activeTool = Array.from(activeTools.values()).at(-1);
+				if (activeTool) toolSuffix = rotateToolLabel(activeTool);
+			}
 			elapsedMs = Date.now() - startedAt;
 			render();
-		}, 1000);
+		}, SPINNER_INTERVAL_MS);
 	}
 
 	function stopTimers(): void {
-		if (spinnerTimer) {
-			clearInterval(spinnerTimer);
-			spinnerTimer = null;
-		}
-		if (verbTimer) {
-			clearInterval(verbTimer);
-			verbTimer = null;
-		}
-		if (tickTimer) {
-			clearInterval(tickTimer);
-			tickTimer = null;
-		}
-		if (toolLabelTimer) {
-			clearInterval(toolLabelTimer);
-			toolLabelTimer = null;
+		if (ticker) {
+			clearInterval(ticker);
+			ticker = null;
 		}
 	}
 
@@ -694,6 +678,7 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 		startedAt = Date.now();
 		elapsedMs = 0;
 		shimmerFrame = 0;
+		tick = 0;
 		toolSuffix = undefined;
 		activeTools.clear();
 		toolLabelIndices.clear();
@@ -720,22 +705,6 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 		if (e.toolCallId && e.toolName) {
 			activeTools.set(e.toolCallId, e.toolName); // store tool name, not display string
 			toolSuffix = getToolDisplay(e.toolName);
-
-			// Start rotating the label for this tool every 2s
-			if (toolLabelTimer) {
-				clearInterval(toolLabelTimer);
-				toolLabelTimer = null;
-			}
-			const _activeName = e.toolName;
-			toolLabelTimer = setInterval(() => {
-				// Only rotate if this tool is still active
-				const currentToolName = Array.from(activeTools.values()).at(-1);
-				if (currentToolName) {
-					toolSuffix = rotateToolLabel(currentToolName);
-					render();
-				}
-			}, 2000);
-
 			render();
 		}
 	});
@@ -749,10 +718,6 @@ export function installWorkingIndicator(pi: ExtensionAPI): WorkingIndicatorRef {
 			toolSuffix = getToolDisplay(remainingTool);
 		} else {
 			toolSuffix = undefined;
-			if (toolLabelTimer) {
-				clearInterval(toolLabelTimer);
-				toolLabelTimer = null;
-			}
 		}
 		render();
 	});
