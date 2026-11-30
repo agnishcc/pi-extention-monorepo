@@ -43,6 +43,23 @@ export function sanitizeStatusText(text: string): string {
 		.trim();
 }
 
+export type WaitingPrompt = { kind: "question" | "permission" | "auth"; title?: string };
+
+/**
+ * Label for the "waiting for you" footer chip fed by ui_prompt_start/ui_prompt_end.
+ * Mirrors the program-status kinds Pi uses for OSC 7501.
+ */
+export function formatWaitingLabel(waiting: WaitingPrompt): string {
+	const base =
+		waiting.kind === "permission"
+			? "waiting for approval"
+			: waiting.kind === "auth"
+				? "waiting for login"
+				: "waiting for your answer";
+	const title = waiting.title ? sanitizeStatusText(waiting.title) : "";
+	return title ? `${base}: ${title}` : base;
+}
+
 export function renderFooterLine(width: number, left: string, right: string): string {
 	const leftWidth = visibleWidth(left);
 	const rightWidth = visibleWidth(right);

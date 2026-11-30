@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatThinkingLabel, formatTokens, sanitizeStatusText } from "./format.js";
+import { formatThinkingLabel, formatTokens, formatWaitingLabel, sanitizeStatusText } from "./format.js";
 import { parseGitStatus } from "./git.js";
 import { withIcon } from "./icons.js";
 import { formatTps } from "./tps.js";
@@ -134,5 +134,25 @@ describe("formatTps", () => {
 
 	it("rounds large tps", () => {
 		expect(formatTps(15.7)).toBe("16");
+	});
+});
+
+describe("formatWaitingLabel", () => {
+	it("labels a question prompt", () => {
+		expect(formatWaitingLabel({ kind: "question" })).toBe("waiting for your answer");
+	});
+
+	it("labels a permission prompt", () => {
+		expect(formatWaitingLabel({ kind: "permission" })).toBe("waiting for approval");
+	});
+
+	it("labels an auth prompt", () => {
+		expect(formatWaitingLabel({ kind: "auth" })).toBe("waiting for login");
+	});
+
+	it("appends a sanitised title when present", () => {
+		expect(formatWaitingLabel({ kind: "question", title: "Deploy  to\nprod" })).toBe(
+			"waiting for your answer: Deploy to prod",
+		);
 	});
 });

@@ -33,6 +33,10 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 	const footerState = new FooterState();
 	let latestCtx: any = null;
 
+	// Active blocking prompt, fed by ui_prompt_start/ui_prompt_end. Covers built-in and
+	// extension dialogs (select/confirm/input/editor/custom), not just our own.
+	let waitingPrompt: { kind: "question" | "permission" | "auth"; title?: string } | undefined;
+
 	const requestRender = () => tuiRef?.requestRender();
 	let gitRefreshInFlight = false;
 	const refreshGit = () => {
@@ -65,6 +69,7 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 				hasNerdFonts(),
 				() => tpsCalculator.getState(),
 				() => footerState.refresh(latestCtx),
+				() => waitingPrompt,
 			)(tui, theme, footerData);
 
 			return {
@@ -83,6 +88,16 @@ export default function globalFooterExtension(pi: ExtensionAPI): void {
 		latestCtx = ctx;
 		footerState.invalidate();
 		refreshGit();
+		requestRender();
+	});
+
+	pi.on("ui_prompt_start", async (event: any) => {
+		waitingPrompt = { kind: event?.kind === "confirm" ? "permission" : "question", title: event?.title };
+		requestRender();
+	});
+
+	pi.on("ui_prompt_end", async () => {
+		waitingPrompt = undefined;
 		requestRender();
 	});
 

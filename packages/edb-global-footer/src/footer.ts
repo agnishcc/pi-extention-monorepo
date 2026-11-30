@@ -1,5 +1,12 @@
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { formatThinkingLabel, formatTokens, renderFooterLine, sanitizeStatusText, shortenPath } from "./format";
+import {
+	formatThinkingLabel,
+	formatTokens,
+	formatWaitingLabel,
+	renderFooterLine,
+	sanitizeStatusText,
+	shortenPath,
+} from "./format";
 import { iconCacheRead, iconCacheWrite, iconGit, iconThink, withIcon } from "./icons";
 import type { FooterSnapshot } from "./state";
 import { formatTps } from "./tps";
@@ -99,6 +106,7 @@ export function createFooterRenderer(
 	hasNerdFonts: boolean,
 	getTpsState: () => TpsState,
 	getSnapshot: () => FooterSnapshot,
+	getWaiting: () => { kind: "question" | "permission" | "auth"; title?: string } | undefined,
 ) {
 	return (_tui: any, theme: any, footerData: any) => {
 		const unsub = footerData.onBranchChange(() => {
@@ -308,8 +316,13 @@ export function createFooterRenderer(
 				}
 				const statsLine = renderFooterLine(width, leftStats, rightPartsLine2.join(sep));
 
-				// ── Line 3 (optional): extension statuses ─────────────────────
+				// ── Line 3 (optional): waiting prompt + extension statuses ────
 				const lines = [locationLine, statsLine];
+				const statusParts: string[] = [];
+				const waiting = getWaiting();
+				if (waiting) {
+					statusParts.push(theme.fg("warning", `⏸ ${formatWaitingLabel(waiting)}`));
+				}
 				const extensionStatuses = footerData.getExtensionStatuses();
 				// Filter out blacklisted status keys
 				const visibleStatuses = new Map<string, string>(
@@ -323,7 +336,10 @@ export function createFooterRenderer(
 						.filter((text) => text !== "")
 						.sort((a, b) => a.localeCompare(b))
 						.join(" ");
-					if (statusLine) lines.push(truncateToWidth(statusLine, width, theme.fg("dim", "...")));
+					if (statusLine) statusParts.push(statusLine);
+				}
+				if (statusParts.length > 0) {
+					lines.push(truncateToWidth(statusParts.join("  "), width, theme.fg("dim", "...")));
 				}
 
 				return lines.filter((line) => line !== "").map((line) => truncateToWidth(line, width));

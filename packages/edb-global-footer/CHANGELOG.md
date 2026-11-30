@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- The footer shows a `⏸ waiting …` chip while any blocking prompt is open, driven by Pi's `ui_prompt_start`/`ui_prompt_end` events. Covers built-in dialogs and every extension's select/confirm/input/editor/custom prompt, with the prompt title when one is supplied.
+
 ### Fixed
 - The working indicator stops on `agent_settled` instead of `agent_end`. Retries and compaction retries follow `agent_end`, so the spinner used to disappear while the agent was still working.
 
