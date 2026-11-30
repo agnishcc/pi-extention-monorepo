@@ -100,16 +100,21 @@ export default function askUserExtension(pi: ExtensionAPI): void {
 			}));
 
 			const useOverlay = params.overlay ?? false;
-			const overlayOpts = useOverlay
-				? {
-						overlay: true,
-						overlayOptions: {
-							anchor: "center" as const,
-							maxHeight: "80%" as `${number}%`,
-							width: 96,
-						},
-					}
-				: undefined;
+			// Native Pi program status (OSC 7501): terminals that support it (e.g. rex) show Pi as
+			// blocked with kind "question" while the questionnaire waits. Pi clears the record on done().
+			const customOpts = {
+				blocked: { kind: "question" as const, message: "Waiting for your answer" },
+				...(useOverlay
+					? {
+							overlay: true,
+							overlayOptions: {
+								anchor: "center" as const,
+								maxHeight: "80%" as `${number}%`,
+								width: 96,
+							},
+						}
+					: {}),
+			};
 
 			// ── Acquire modal lock + save hardware cursor ─────────────────────
 			const releaseModalLock = acquireModalLock();
@@ -127,7 +132,7 @@ export default function askUserExtension(pi: ExtensionAPI): void {
 						header: params.header,
 						useOverlay,
 					});
-				}, overlayOpts);
+				}, customOpts);
 			} finally {
 				restoreHardwareCursor?.();
 				releaseModalLock();

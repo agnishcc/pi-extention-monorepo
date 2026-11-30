@@ -23,6 +23,7 @@ pi install npm:@agnishc/edb-ask-user
 - **`allowOther`** on choice questions — adds a "Type something" option that opens an inline editor
 - **Multi-step wizard** — tab bar with answered/unanswered indicators and a Submit review tab
 - **Pre-filled answers** — revisiting a tab restores the previously entered value
+- **Terminal program status** — while a question is waiting, Pi reports `blocked: question` over OSC 7501, so status-aware terminals (e.g. rex) show the session as waiting for you
 
 ## Example
 
