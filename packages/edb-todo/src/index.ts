@@ -9,7 +9,7 @@
  *   TaskGet     — Get full task details, description, dependencies
  *   TaskUpdate  — Update status, fields, dependencies; status:"deleted" removes
  *
- * Command: /todos — interactive task manager with settings panel
+ * Command: /tasks — interactive task manager with settings panel (alias: /todos)
  */
 
 import { join, resolve } from "node:path";
@@ -18,7 +18,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { AutoClearManager } from "./auto-clear.js";
 import { openTodosMenu, TodoViewComponent } from "./component.js";
-import { loadTodoConfig } from "./config.js";
+import { DEFAULT_MAX_WIDGET_TASKS, loadTodoConfig } from "./config.js";
 import { FileTaskStore } from "./file-store.js";
 import { ProcessTracker } from "./process-tracker.js";
 import { buildSystemPromptBlock, formatListForLLM } from "./prompt.js";
@@ -76,6 +76,10 @@ export default function todoExtension(pi: ExtensionAPI): void {
 	}
 	const tracker = new ProcessTracker();
 	const widget = new TodoWidget(store);
+	function applyWidgetConfig() {
+		widget.setMaxVisible(cfg.maxWidgetTasks ?? DEFAULT_MAX_WIDGET_TASKS);
+	}
+	applyWidgetConfig();
 	const autoClear = new AutoClearManager(
 		() => taskService,
 		() => cfg.autoClearCompleted ?? "on_list_complete",
@@ -156,6 +160,7 @@ export default function todoExtension(pi: ExtensionAPI): void {
 		currentTurn++;
 		cwd = ctx.cwd;
 		cfg = loadTodoConfig(cwd);
+		applyWidgetConfig();
 		widget.setUICtx(ctx.ui);
 		upgradeStoreIfNeeded(ctx.sessionManager.getSessionId());
 		if (await autoClear.onTurnStart(currentTurn)) widget.update();
@@ -182,6 +187,7 @@ export default function todoExtension(pi: ExtensionAPI): void {
 	pi.on("before_agent_start", async (event, ctx) => {
 		cwd = ctx.cwd;
 		cfg = loadTodoConfig(cwd);
+		applyWidgetConfig();
 
 		widget.setUICtx(ctx.ui);
 		// For sub-agent sessions: read store path from system prompt (injected by edb-subagents)
@@ -203,6 +209,7 @@ export default function todoExtension(pi: ExtensionAPI): void {
 		const isResume = event.reason === "resume";
 		cwd = ctx.cwd;
 		cfg = loadTodoConfig(cwd);
+		applyWidgetConfig();
 
 		storeUpgraded = false;
 		persistedTasksShown = false;
@@ -691,19 +698,27 @@ Examples: { "id": "t1", "status": "in_progress" } · { "id": "t1", "status": "co
 		},
 	});
 
-	// ── Command: /todos ────────────────────────────────────────────────────────
-	pi.registerCommand("todos", {
+	// ── Commands: /tasks (alias: /todos) ──────────────────────────────────────
+	const openTasksMenu = async (_args: string, ctx: any) => {
+		if (!ctx.hasUI) {
+			ctx.ui.notify(store.list().length === 0 ? "No tasks yet." : formatListForLLM(store), "info");
+			return;
+		}
+		await openTodosMenu(ctx.ui, store, taskService, cfg, cwd, (taskId, status) => {
+			if (status === "in_progress") widget.setActiveTask(taskId);
+			else if (status) widget.setActiveTask(taskId, false);
+			widget.update();
+		});
+	};
+
+	pi.registerCommand("tasks", {
 		description: "Open the interactive task viewer and manager",
-		handler: async (_args, ctx) => {
-			if (!ctx.hasUI) {
-				ctx.ui.notify(store.list().length === 0 ? "No tasks yet." : formatListForLLM(store), "info");
-				return;
-			}
-			await openTodosMenu(ctx.ui, store, taskService, cfg, cwd, (taskId, status) => {
-				if (status === "in_progress") widget.setActiveTask(taskId);
-				else if (status) widget.setActiveTask(taskId, false);
-				widget.update();
-			});
-		},
+		handler: openTasksMenu,
+	});
+
+	// Deprecated alias, kept for one release cycle.
+	pi.registerCommand("todos", {
+		description: "Deprecated alias for /tasks",
+		handler: openTasksMenu,
 	});
 }

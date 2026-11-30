@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- Command renamed to `/tasks`; `/todos` remains as a deprecated alias.
+- Widget shows at most `maxWidgetTasks` rows (default 5, configurable in `.pi/tasks-config.json`) and collapses the remainder into a single `… +N more (run /tasks)` line.
+- Tasks with status `in_progress` are pinned above the cap so an active task can never be truncated away.
+
 ## [0.21.1] - 2026-08-06
 
 ## [0.21.0] - 2026-08-06

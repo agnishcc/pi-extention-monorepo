@@ -10,7 +10,8 @@ A Pi CLI extension that gives the agent a structured task list to prevent **goal
 - **Dependency management** — bidirectional `blocks` / `blockedBy` edges with cycle detection
 - **Auto-clear completed tasks** — configurable: never / on_list_complete / on_task_complete
 - **System-reminder injection** — periodic nudges when task tools haven't been used recently
-- **Settings panel** — `/todos → ⚙ Settings` (task storage + auto-clear, saved to `tasks-config.json`)
+- **Settings panel** — `/tasks → ⚙ Settings` (task storage + auto-clear, saved to `tasks-config.json`)
+- **Compact widget** — shows 5 rows by default (configurable), collapses the rest into a `… +N more` line, and always keeps in-progress tasks visible
 - **Priority system** — high / medium / low with color coding (Red / Yellow / Dim)
 - **Versioned in-process RPC** — optional capability used by Subagents V2 without exposing task-file paths to children
 
@@ -108,7 +109,7 @@ Edges are bidirectional. The widget and `TaskList` show open blockers inline (`�
 
 ## Task storage
 
-Configured via `/todos → ⚙ Settings` or the `PI_TODO` environment variable:
+Configured via `/tasks → ⚙ Settings` or the `PI_TODO` environment variable:
 
 | Mode | File | Behaviour |
 |------|------|-----------|
@@ -144,6 +145,15 @@ Persistent task list rendered above the editor:
   ✳ Implementing auth…  (42s)
   ◻ Write tests  › blocked by #t2
   ◻ Update docs
+    … +1 more (run /tasks)
+```
+
+At most `maxWidgetTasks` rows (default **5**) are shown; rows beyond the cap collapse into a single dim
+`… +N more` line. Tasks with status `in_progress` are pinned above the cut, so an active task is never
+hidden by the cap. Change the cap in `.pi/tasks-config.json`:
+
+```json
+{ "maxWidgetTasks": 8 }
 ```
 
 | Icon | Meaning |
@@ -153,10 +163,10 @@ Persistent task list rendered above the editor:
 | `✳`/`✽` | Animated spinner — actively executing (shows elapsed time) |
 | `◻` | Pending |
 
-## `/todos` command
+## `/tasks` command
 
 ```
-/todos  — open the interactive task manager
+/tasks  — open the interactive task manager   (alias: /todos, deprecated)
 ```
 
 Menu options:

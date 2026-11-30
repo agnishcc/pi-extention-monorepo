@@ -6,7 +6,6 @@ import type { Task, TaskPriority, TaskStatus } from "./types.js";
 // ── Spinner ───────────────────────────────────────────────────────────────────
 
 const SPINNER = ["✳", "✴", "✵", "✶", "✷", "✸", "✹", "✺", "✻", "✼", "✽"];
-const MAX_VISIBLE_TASKS = 12;
 
 function formatDuration(ms: number): string {
 	const totalSec = Math.floor(ms / 1000);
@@ -32,6 +31,8 @@ export class TodoWidget {
 	private taskStartedAt = new Map<string, number>();
 	private tui: any | undefined;
 	private widgetRegistered = false;
+	/** Max task rows rendered before the overflow line collapses. */
+	private maxVisible = 5;
 
 	constructor(store: FileTaskStore) {
 		this.store = store;
@@ -39,6 +40,14 @@ export class TodoWidget {
 
 	setStore(store: FileTaskStore) {
 		this.store = store;
+	}
+
+	setMaxVisible(n: number | undefined) {
+		const next = Number.isFinite(n) && (n as number) > 0 ? Math.floor(n as number) : 5;
+		if (next !== this.maxVisible) {
+			this.maxVisible = next;
+			this.update();
+		}
 	}
 
 	setUICtx(ctx: ExtensionUIContext) {
@@ -172,27 +181,29 @@ export class TodoWidget {
 			}
 		}
 
-		// Render top-level tasks followed by their subtasks
+		// Render top-level tasks followed by their subtasks as one block, so a parent
+		// and its children stay together when blocks are reordered or truncated.
 		const topLevel = tasks.filter((t) => !t.parentId);
-		let rendered = 0;
+		type Row = { task: Task; indent: number };
+		const blocks: Row[][] = topLevel.map((task) => [
+			{ task, indent: 0 },
+			...(childrenOf.get(task.id) ?? []).map((child) => ({ task: child, indent: 1 })),
+		]);
 
-		for (const task of topLevel) {
-			if (rendered >= MAX_VISIBLE_TASKS) break;
+		// Pin blocks containing in-progress work so an active task can never be
+		// truncated away by the visible-row cap. Original order is preserved.
+		const isActiveRow = (row: Row) => row.task.status === "in_progress" || this.activeTaskIds.has(row.task.id);
+		const ordered = [...blocks.filter((b) => b.some(isActiveRow)), ...blocks.filter((b) => !b.some(isActiveRow))];
+		const rows = ordered.flat();
+
+		for (const { task, indent } of rows.slice(0, this.maxVisible)) {
 			const isActive = this.activeTaskIds.has(task.id) && task.status === "in_progress";
-			lines.push(this.renderTask(task, isActive, spinnerChar, 0, theme, w));
-			rendered++;
-
-			const children = childrenOf.get(task.id) ?? [];
-			for (const child of children) {
-				if (rendered >= MAX_VISIBLE_TASKS) break;
-				const childActive = this.activeTaskIds.has(child.id) && child.status === "in_progress";
-				lines.push(this.renderTask(child, childActive, spinnerChar, 1, theme, w));
-				rendered++;
-			}
+			lines.push(this.renderTask(task, isActive, spinnerChar, indent, theme, w));
 		}
 
-		if (tasks.length > MAX_VISIBLE_TASKS) {
-			lines.push(truncateToWidth(theme.fg("dim", `    … and ${tasks.length - MAX_VISIBLE_TASKS} more`), w));
+		const hidden = rows.length - Math.min(rows.length, this.maxVisible);
+		if (hidden > 0) {
+			lines.push(truncateToWidth(theme.fg("dim", `    … +${hidden} more (run /tasks)`), w));
 		}
 
 		return lines;
