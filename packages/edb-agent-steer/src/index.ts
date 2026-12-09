@@ -41,9 +41,16 @@ export default function steerExtension(pi: ExtensionAPI): void {
 			(_tui, theme, _kb, done) => new SteerPromptComponent(event.text, theme, done),
 		);
 
-		// edit / Esc / unexpected null → restore text to editor, do nothing else.
+		// edit / Esc / unexpected null → restore text to editor. The editor takes text only,
+		// so attached images are reported as not kept.
 		if (!choice || choice === "edit") {
 			ctx.ui.setEditorText(event.text);
+			if (event.images?.length) {
+				ctx.ui.notify(
+					"Text restored to the editor. Attached images were not kept; attach them again before sending.",
+					"warning",
+				);
+			}
 			return { action: "handled" };
 		}
 
@@ -52,14 +59,19 @@ export default function steerExtension(pi: ExtensionAPI): void {
 			return { action: "handled" };
 		}
 
+		// Attached images travel with the text as content parts; text-only input stays a plain string.
+		const content = event.images?.length
+			? [{ type: "text" as const, text: event.text }, ...event.images]
+			: event.text;
+
 		if (choice === "steer") {
-			pi.sendUserMessage(event.text, { deliverAs: "steer" });
+			pi.sendUserMessage(content, { deliverAs: "steer" });
 			ctx.ui.notify("◀ Steered — before the next LLM call", "info");
 			return { action: "handled" };
 		}
 
 		if (choice === "queue") {
-			pi.sendUserMessage(event.text, { deliverAs: "followUp" });
+			pi.sendUserMessage(content, { deliverAs: "followUp" });
 			ctx.ui.notify("⏳ Queued — after agent finishes", "info");
 			return { action: "handled" };
 		}

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Steer and queue keep images attached to the message. Edit restores the text and warns that images were not kept, because the editor takes text only.
+
 ## [0.21.6] - 2026-12-09
 
 ## [0.21.5] - 2026-11-30
