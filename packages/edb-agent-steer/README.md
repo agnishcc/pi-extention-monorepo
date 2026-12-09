@@ -13,7 +13,7 @@ A Pi CLI extension that intercepts messages sent while the agent is already runn
 | `s` steer | Delivers the message before the next LLM call (same turn) |
 | `q` queue | Delivers the message after the agent fully finishes |
 | `d` discard | Throws the message away |
-| `e` edit / Esc | Restores the text to the editor |
+| `e` edit / Esc | Restores the text to the editor. Attached images are not kept; a warning says so. |
 
 When the agent is **idle**, messages pass through normally — no prompt appears.
 
