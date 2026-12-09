@@ -3,7 +3,7 @@
 All notable changes to `@agnishc/edb-agent-mode` will be documented in this file.
 
 
-## [Unreleased]
+## [0.21.6] - 2026-12-09
 
 ## [0.21.5] - 2026-11-30
 

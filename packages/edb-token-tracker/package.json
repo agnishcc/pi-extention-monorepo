@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-token-tracker",
-	"version": "0.21.5",
+	"version": "0.21.6",
 	"description": "Pi extension: per-turn token usage tracker — captures main agent and subagent token usage to SQLite",
 	"keywords": [
 		"pi-package",
@@ -35,7 +35,7 @@
 		"@earendil-works/pi-coding-agent": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.5",
+		"@agnishc/edb-protocol": "^0.21.6",
 		"pg": "^8.13.1"
 	}
 }

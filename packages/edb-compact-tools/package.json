@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-compact-tools",
-	"version": "0.21.5",
+	"version": "0.21.6",
 	"description": "Pi extension: compact outlined tool-call renderers with ctrl+o expansion",
 	"keywords": [
 		"pi-package",
@@ -40,6 +40,6 @@
 		"@earendil-works/pi-tui": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.5"
+		"@agnishc/edb-protocol": "^0.21.6"
 	}
 }

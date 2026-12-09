@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.21.6] - 2026-12-09
 
 ### Added
 - OpenCode Go usage provider: reads the Go personal/service key from Pi auth, `~/.local/share/opencode/auth.json`, or `OPENCODE_GO_API_KEY`, and renders the 5h, weekly and monthly meters.

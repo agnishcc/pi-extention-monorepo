@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-agent-mode",
-	"version": "0.21.5",
+	"version": "0.21.6",
 	"description": "Pi extension: switch the main agent's personality/mode via /mode command",
 	"keywords": [
 		"pi-package",

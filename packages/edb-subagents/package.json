@@ -1,6 +1,6 @@
 {
 	"name": "@agnishc/edb-subagents",
-	"version": "0.21.5",
+	"version": "0.21.6",
 	"description": "Pi extension: Claude Code-style autonomous sub-agents with live widget, parallel execution, mid-run steering, and custom agent types",
 	"keywords": [
 		"pi-package",
@@ -47,7 +47,7 @@
 		"typebox": "*"
 	},
 	"dependencies": {
-		"@agnishc/edb-protocol": "^0.21.5"
+		"@agnishc/edb-protocol": "^0.21.6"
 	},
 	"engines": {
 		"node": ">=22.19.0"
