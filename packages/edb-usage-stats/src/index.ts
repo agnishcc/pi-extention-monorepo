@@ -3,7 +3,7 @@
  *
  * Shows AI provider token and rate usage via the /usage command.
  * Supports multiple providers: Claude, Copilot, Gemini, Codex, Antigravity,
- * MiniMax, OpenRouter, Kiro, z.ai.
+ * MiniMax, OpenCode Go, OpenRouter, Kiro, z.ai, CrofAi.
  *
  * Providers are opt-in — configure via the settings panel (press s).
  * Rate windows, reset timers, and live provider status are all shown.

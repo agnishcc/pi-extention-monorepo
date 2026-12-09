@@ -12,9 +12,11 @@ A Pi CLI extension that shows AI provider token usage, rate limits, reset timers
 | OpenAI Codex | OpenAI API |
 | Antigravity | Antigravity API |
 | MiniMax | MiniMax API |
+| OpenCode Go | OpenCode Go API |
 | OpenRouter | OpenRouter API |
 | Kiro | kiro-cli |
 | z.ai | z.ai API |
+| CrofAi | CrofAi API |
 
 ## Install
 

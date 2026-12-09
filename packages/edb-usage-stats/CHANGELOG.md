@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- OpenCode Go usage provider: reads the Go personal/service key from Pi auth, `~/.local/share/opencode/auth.json`, or `OPENCODE_GO_API_KEY`, and renders the 5h, weekly and monthly meters.
+
+### Fixed
+- MiniMax coding-plan quota renders again: the provider now reads the `remaining_percent` fields and the `token_plan/remains` endpoint, with the legacy openplatform path as fallback.
+
 ## [0.21.5] - 2026-11-30
 
 ## [0.21.4] - 2026-11-30

@@ -17,6 +17,7 @@ const ALL_PROVIDERS = [
 	"antigravity",
 	"codex",
 	"minimax",
+	"opencode-go",
 	"openrouter",
 	"kiro",
 	"zai",

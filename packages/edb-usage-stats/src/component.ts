@@ -19,6 +19,7 @@ import { fetchCrofAiUsage } from "./providers/crofai";
 import { fetchGeminiUsage } from "./providers/gemini";
 import { fetchKiroUsage } from "./providers/kiro";
 import { fetchMinimaxUsage } from "./providers/minimax";
+import { fetchOpencodeGoUsage } from "./providers/opencode-go";
 import { fetchOpenRouterUsage } from "./providers/openrouter";
 import { fetchZaiUsage } from "./providers/zai";
 import { getAllProviders, isProviderEnabled, loadSettings, saveSettings, type UsageSettings } from "./settings";
@@ -32,6 +33,7 @@ export const PROVIDER_DISPLAY: Record<string, string> = {
 	antigravity: "Antigravity",
 	codex: "Codex",
 	minimax: "MiniMax",
+	"opencode-go": "OpenCode Go",
 	openrouter: "OpenRouter",
 	kiro: "Kiro",
 	zai: "z.ai",
@@ -48,6 +50,7 @@ const FETCHERS: Record<string, ProviderFetcher> = {
 	codex: (mr) => fetchCodexUsage(mr),
 	antigravity: (mr) => fetchAntigravityUsage(mr),
 	minimax: () => fetchMinimaxUsage(),
+	"opencode-go": () => fetchOpencodeGoUsage(),
 	openrouter: () => fetchOpenRouterUsage(),
 	kiro: () => fetchKiroUsage(),
 	zai: () => fetchZaiUsage(),
