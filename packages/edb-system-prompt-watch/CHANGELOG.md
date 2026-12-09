@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.21.7] - 2026-12-09
+
+### Note
+- Republished as 0.21.7: the registry rejected 0.21.6 as "previously staged" by a
+  different credential, and staged versions cannot be cleared from this token. No code change
+  from 0.21.6.
+
 ## [0.21.6] - 2026-12-09
 
 ## [0.21.5] - 2026-11-30
